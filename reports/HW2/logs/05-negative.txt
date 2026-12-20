@@ -1,0 +1,2 @@
+./publish.sh: line 7: ART_PASSWORD: Задайте переменную ART_PASSWORD
+exit=1

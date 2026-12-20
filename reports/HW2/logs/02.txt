@@ -1,0 +1,2 @@
+Опубликовано: myapp-publish-local/myapp/1.1.0/myapp-1.1.0.tar.gz
+SHA-256 совпадает: e7a8c6e5a018ec790c6afe9d76d1fee80d644c22d838f1de8dd4e06cf16b01d7

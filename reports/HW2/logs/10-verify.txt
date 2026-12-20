@@ -1,0 +1,4 @@
+./
+./VERSION
+./main.py
+VERSION и main.py совпадают
