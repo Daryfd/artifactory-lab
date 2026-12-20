@@ -1,35 +1,48 @@
 name: publish
-
 on:
   push:
     branches: [main]
-
+permissions:
+  contents: read
 jobs:
   build-and-publish:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ART_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - name: Подготовить приложение
         run: |
           mkdir myapp
           echo "print('hello from CI')" > myapp/main.py
-          echo "${{ github.run_number }}" > myapp/VERSION
-
+          echo "$GITHUB_RUN_NUMBER" > myapp/VERSION
       - name: Упаковать артефакт
-        # 1. ВПИШИТЕ команду упаковки myapp в myapp-<номер>.tar.gz:
-        run: ____
-
-      - name: Опубликовать в Artifactory
+        run: tar -czf "myapp-$GITHUB_RUN_NUMBER.tar.gz" -C myapp .
+      - name: Проверить архив
         run: |
-          # 2. ВПИШИТЕ флаг curl для загрузки файла:
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-            -u "${{ secrets.ART_USER }}:${{ secrets.ART_PASSWORD }}" \
-            ____ myapp-${{ github.run_number }}.tar.gz \
-            "${{ secrets.ART_URL }}/myapp-local/myapp/${{ github.run_number }}/myapp-${{ github.run_number }}.tar.gz")
-          # 4. ВПИШИТЕ код успешной загрузки:
-          if [ "$CODE" != "____" ]; then
-            echo "Публикация не удалась: HTTP $CODE"
+          file="myapp-$GITHUB_RUN_NUMBER.tar.gz"
+          tar -tzf "$file"
+          test "$(tar -xOzf "$file" ./VERSION)" = "$GITHUB_RUN_NUMBER"
+          test "$(tar -xOzf "$file" ./main.py)" = "print('hello from CI')"
+      - name: Отметить отсутствие стенда
+        if: vars.ART_RUNNER == ''
+        run: echo "::notice::Сборка проверена. Публикация пропущена до подключения изолированного агента."
+      - name: Опубликовать в Artifactory
+        if: vars.ART_RUNNER != ''
+        env:
+          ART_USER: ${{ secrets.ART_USER }}
+          ART_PASSWORD: ${{ secrets.ART_PASSWORD }}
+          ART_URL: ${{ secrets.ART_URL }}
+        run: |
+          set -euo pipefail
+          : "${ART_USER:?}" "${ART_PASSWORD:?}" "${ART_URL:?}"
+          file="myapp-$GITHUB_RUN_NUMBER.tar.gz"
+          CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -u "$ART_USER:$ART_PASSWORD" -T "$file" \
+            "$ART_URL/myapp-local/myapp/$GITHUB_RUN_NUMBER/$file")
+          if [ "$CODE" != "201" ]; then
+            echo "Публикация не удалась, HTTP $CODE"
             exit 1
           fi
-          echo "Опубликовано, код $CODE"
+          echo "Опубликовано, HTTP $CODE"

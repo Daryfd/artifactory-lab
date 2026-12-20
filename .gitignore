@@ -8,3 +8,7 @@ deploy/
 .lab/
 .venv/
 node_modules/
+!pro02-publish/myapp/
+pro02-publish/myapp/*
+!pro02-publish/myapp/main.py
+!pro02-publish/myapp/VERSION
