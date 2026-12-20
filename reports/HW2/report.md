@@ -1,26 +1,14 @@
-# Фадеева_Дарья_Artifactory_ДЗ2
+# Лабораторная работа по JFrog Artifactory
 
-Лабораторная работа по DevOps · 2026
+Домашнее задание № 2. Повышенный уровень
 
 Выполнила Фадеева Дарья
 
-## Цель работы
+2026
 
-Автоматизировать выпуск и развёртывание приложения, проверить права и перенос между средами.
+## Задание 1. Очистка старых версий
 
-## Окружение
-
-Я использовала macOS ARM64, Docker Desktop 4.99, Compose 5.7, PostgreSQL 16 и JFrog Artifactory OSS. Для изоляции выбрала новые тома и порты 18081 и 18082 на 127.0.0.1.
-
-## 1. Retention: чистка старых версий
-
-Скрипт retention, список 1.0.3 и 1.0.4.
-
-Я опубликовала версии до 1.0.4. Отдельно удалила тестовую папку 1.0.1-checked из task14 и запустила ./cleanup.sh --apply. Число удаляемых версий вычислила как total − KEEP, поскольку macOS не поддерживает head -n -2.
-
-Код из pro01-cleanup/cleanup.sh
-
-~~~
+~~~bash
 #!/usr/bin/env bash
 # cleanup.sh — оставляет 2 последние версии myapp, остальные удаляет
 set -euo pipefail
@@ -52,135 +40,15 @@ for v in $to_delete; do
 done
 ~~~
 
-Журнал 01-1.0.2.json
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/myapp/1.0.2/myapp-1.0.2.tar.gz",
-  "created" : "2026-12-20T18:53:51.931Z",
-  "createdBy" : "admin",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.2/myapp-1.0.2.tar.gz",
-  "mimeType" : "application/x-gzip",
-  "size" : "219",
-  "checksums" : {
-    "sha1" : "46f54b3a81c32e0be8751202ea40880a5dc4bcb9",
-    "md5" : "1b2eba70141004d3518a9714cfa68438",
-    "sha256" : "40fea157d9aef1429c031152ec0938191c3137654cba20fad7870bca2063c5c6"
-  },
-  "originalChecksums" : {
-    "sha256" : "40fea157d9aef1429c031152ec0938191c3137654cba20fad7870bca2063c5c6"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.2/myapp-1.0.2.tar.gz"
-}
+~~~bash
+pro01-cleanup/cleanup.sh --apply
+url=http://localhost:18081/artifactory
+api(){ curl -q -fsS --max-time 90 -u "admin:$ART_PASSWORD" "$@"; }
+api "$url/api/storage/myapp-local/myapp/" > "$b/01-after.json"
+grep uri "$b/01-after.json"
 ~~~
 
-Журнал 01-1.0.3.json
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/myapp/1.0.3/myapp-1.0.3.tar.gz",
-  "created" : "2026-12-20T18:53:52.001Z",
-  "createdBy" : "admin",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.3/myapp-1.0.3.tar.gz",
-  "mimeType" : "application/x-gzip",
-  "size" : "220",
-  "checksums" : {
-    "sha1" : "7b6b8e2e58ca2a4b291af9519ff41bb43ed6930f",
-    "md5" : "c4b91fea8dea36dc5b4ac86328caae78",
-    "sha256" : "571ee0edf3e9aa748c5e86b3ef5ded19578b5c72623f18c5c5719926bb8161ea"
-  },
-  "originalChecksums" : {
-    "sha256" : "571ee0edf3e9aa748c5e86b3ef5ded19578b5c72623f18c5c5719926bb8161ea"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.3/myapp-1.0.3.tar.gz"
-}
-~~~
-
-Журнал 01-1.0.4.json
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/myapp/1.0.4/myapp-1.0.4.tar.gz",
-  "created" : "2026-12-20T18:53:52.040Z",
-  "createdBy" : "admin",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.4/myapp-1.0.4.tar.gz",
-  "mimeType" : "application/x-gzip",
-  "size" : "219",
-  "checksums" : {
-    "sha1" : "7ddb1cd2ef4ce44e514806a41d564a92126f66bc",
-    "md5" : "7b53fe4a4ad7b89a5a3dff76a00e2b30",
-    "sha256" : "d206a073798d6ce0fe5624e31d3d445119fbf0fb05fc8d90d79e3f9777ca0a5e"
-  },
-  "originalChecksums" : {
-    "sha256" : "d206a073798d6ce0fe5624e31d3d445119fbf0fb05fc8d90d79e3f9777ca0a5e"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.4/myapp-1.0.4.tar.gz"
-}
-~~~
-
-Журнал 01-after.json
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/myapp",
-  "created" : "2026-12-20T18:49:30.918Z",
-  "createdBy" : "admin",
-  "lastModified" : "2026-12-20T18:49:30.918Z",
-  "modifiedBy" : "admin",
-  "lastUpdated" : "2026-12-20T18:49:30.918Z",
-  "children" : [ {
-    "uri" : "/1.0.3",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.4",
-    "folder" : true
-  } ],
-  "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
-}
-~~~
-
-Журнал 01-before.json
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/myapp",
-  "created" : "2026-12-20T18:49:30.918Z",
-  "createdBy" : "admin",
-  "lastModified" : "2026-12-20T18:49:30.918Z",
-  "modifiedBy" : "admin",
-  "lastUpdated" : "2026-12-20T18:49:30.918Z",
-  "children" : [ {
-    "uri" : "/1.0.0",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.1",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.1-checked",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.2",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.3",
-    "folder" : true
-  }, {
-    "uri" : "/1.0.4",
-    "folder" : true
-  } ],
-  "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
-}
-~~~
-
-Журнал 01-cleanup.txt
-
-~~~
-1.0.1-checked HTTP 204
+~~~text
 Найдено версий: 5, оставляем последние 2
 Удалено: 1.0.0
 Удалено: 1.0.1
@@ -190,24 +58,13 @@ done
   "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
 ~~~
 
-Журнал 01-preview.txt
+Перед запуском скрипта отдельно удалила тестовую папку 1.0.1-checked (HTTP 204). Команда head получает число удаляемых версий как total − KEEP, поскольку macOS не поддерживает head -n -2.
 
-~~~
-Найдено версий: 5, оставляем последние 2
-К удалению: 1.0.0
-К удалению: 1.0.1
-К удалению: 1.0.2
-~~~
+## Задание 2. Скрипт публикации publish.sh
 
-## 2. publish.sh — настоящий скрипт публикации
+Для публикации и деплоя использовала отдельный репозиторий myapp-publish-local, чтобы сохранить набор версий для проверки очистки.
 
-Скрипт, публикация 1.1.0 и ошибка авторизации.
-
-Для заданий 2, 3, 5 и 9 я создала через UI отдельный Generic-репозиторий и задала ART_REPO=myapp-publish-local. Это сохранило исходный набор версий для retention. Я запустила ./publish.sh 1.1.0 и сравнила SHA-256 после обратного скачивания. С неверным паролем скрипт завершился с кодом 1.
-
-Код из pro02-publish/publish.sh
-
-~~~
+~~~bash
 #!/usr/bin/env bash
 # publish.sh — упаковка и публикация артефакта с проверкой результата
 # Использование: ./publish.sh <версия>
@@ -243,29 +100,28 @@ actual=$(curl -fsS -u "admin:$PASSWORD" "$ART_URL/$REPO/myapp/$VERSION/$ART_NAME
 echo "SHA-256 совпадает: $actual"
 ~~~
 
-Журнал 02-negative.txt
-
-~~~
-Ошибка публикации: HTTP 401
-exit=1
+~~~bash
+export ART_REPO=myapp-publish-local
+./publish.sh 1.1.0
 ~~~
 
-Журнал 02.txt
-
-~~~
+~~~text
 Опубликовано: myapp-publish-local/myapp/1.1.0/myapp-1.1.0.tar.gz
 SHA-256 совпадает: e7a8c6e5a018ec790c6afe9d76d1fee80d644c22d838f1de8dd4e06cf16b01d7
 ~~~
 
-## 3. deploy.sh — скрипт деплоя
-
-Скрипт, два деплоя с обновлением.
-
-Я запустила ./deploy.sh до и после публикации 1.1.1. Версию проверила по deploy/VERSION.
-
-Код из pro03-deploy/deploy.sh
-
+~~~bash
+ART_PASSWORD=$(openssl rand -hex 16) ./publish.sh 1.1.0
 ~~~
+
+~~~text
+Ошибка публикации: HTTP 401
+exit=1
+~~~
+
+## Задание 3. Развертывание последней версии
+
+~~~bash
 #!/usr/bin/env bash
 # deploy.sh — находит последнюю версию myapp и распаковывает в deploy/
 set -euo pipefail
@@ -294,258 +150,169 @@ mkdir -p deploy
 tar -xzf "$tmp/$file" -C deploy ./main.py ./VERSION
 [[ $(cat deploy/VERSION) == "$latest" ]]
 
-echo "Развёрнута версия: $(cat deploy/VERSION)"
+echo "Развернута версия: $(cat deploy/VERSION)"
 ~~~
 
-Журнал 03.txt
-
+~~~bash
+./deploy.sh
+(cd ../pro02-publish && ./publish.sh 1.1.1)
+./deploy.sh
 ~~~
+
+~~~text
 Последняя версия: 1.1.0
-Развёрнута версия: 1.1.0
+Развернута версия: 1.1.0
 Опубликовано: myapp-publish-local/myapp/1.1.1/myapp-1.1.1.tar.gz
 SHA-256 совпадает: 5c8784705708e861c3bf870249e085e5479371019536fc6b18b7c7e0cc1a50d2
 Последняя версия: 1.1.1
-Развёрнута версия: 1.1.1
+Развернута версия: 1.1.1
 ~~~
 
-## 4. Права доступа
+## Задание 4. Права пользователя developer
 
-Права developer, 201 и 403, объяснение.
+![Права Read и Deploy/Cache в разрешении myapp-dev](screenshots/04-final.png)
 
-В интерфейсе я назначила developer права Read и Deploy/Cache. Загрузка файла вернула 201, попытка удаления от developer — 403. После проверки я удалила тестовый каталог от admin и получила 204.
+Рисунок 1. Права Read и Deploy/Cache в разрешении myapp-dev
 
-Я бы ограничила CI чтением и публикацией. Тогда при ошибке сборки или утечке учётных данных сохранятся старые версии для отката.
-
-Журнал 04-DELETE.txt
-
-~~~
-{
-  "errors" : [ {
-    "status" : 403,
-    "message" : "Artifact deletion error: Not enough permissions to delete/overwrite all artifacts under 'myapp-local/developer-test/test.txt' (user: 'developer' needs DELETE permission)."
-  } ]
-}
-HTTP 403
+~~~bash
+cd .lab
+echo test > test.txt
+curl -q -sS -u "developer:$(cat developer)" -T test.txt \
+  -w '\nHTTP %{http_code}\n' "$url/myapp-local/developer-test/test.txt"
+cd ..
+curl -q -sS -u "developer:$(cat .lab/developer)" -X DELETE \
+  -w '\nHTTP %{http_code}\n' "$url/myapp-local/developer-test/test.txt"
+api -X DELETE -o /dev/null -w 'admin HTTP %{http_code}\n' \
+  "$url/myapp-local/developer-test/"
 ~~~
 
-Журнал 04-PUT.txt
-
-~~~
-{
-  "repo" : "myapp-local",
-  "path" : "/developer-test/test.txt",
-  "created" : "2026-12-20T19:02:27.530Z",
-  "createdBy" : "developer",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-local/developer-test/test.txt",
-  "mimeType" : "text/plain",
-  "size" : "5",
-  "checksums" : {
-    "sha1" : "4e1243bd22c66e76c2ba9eddc1f91394e57f9f83",
-    "md5" : "d8e8fca2dc0f896fd7cb4cb0031ba249",
-    "sha256" : "f2ca1bb6c7e907d06dafe4687e579fce76b37e4e93b7605022da52e6ccc26fd2"
-  },
-  "originalChecksums" : {
-    "sha256" : "f2ca1bb6c7e907d06dafe4687e579fce76b37e4e93b7605022da52e6ccc26fd2"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-local/developer-test/test.txt"
-}
-HTTP 201
+~~~text
+PUT      HTTP 201
+DELETE   HTTP 403
+DELETE   admin HTTP 204
 ~~~
 
-Журнал 04-admin.txt
+CI нужны чтение и публикация. Без права удаления и перезаписи ошибка в сборке или утечка учетных данных не уничтожит версии, нужные для отката.
 
+## Задание 5. Передача пароля через окружение и .netrc
+
+~~~bash
+PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
 ~~~
-admin HTTP 204
+
+~~~bash
+env -u ART_PASSWORD ./publish.sh 1.2.0
 ~~~
 
-![Рисунок 4. Права developer, 201 и 403, объяснение](screenshots/04-final.png)
-
-## 5. Секреты: убираем пароль из скриптов
-
-ART_PASSWORD, отказ без переменной, curl -n, выбор для CI.
-
-Я проверила ./publish.sh 1.2.0 с ART_PASSWORD и без неё. Для curl -n я использовала отдельный HOME внутри проекта с правами 600 на .netrc.
-
-Я выбрала бы секрет CI, переданный через переменную только шагу публикации. Постоянный файл на агенте может остаться доступным следующей сборке.
-
-Журнал 05-negative.txt
-
-~~~
+~~~text
 ./publish.sh: line 7: ART_PASSWORD: Задайте переменную ART_PASSWORD
 exit=1
 ~~~
 
-Журнал 05-netrc.json
-
-~~~
-[ {
-  "key" : "example-repo-local",
-  "description" : "Example artifactory repository",
-  "type" : "LOCAL",
-  "url" : "http://localhost:18081/artifactory/example-repo-local",
-  "packageType" : "Generic"
-}, {
-  "key" : "myapp-dev-local",
-  "description" : "",
-  "type" : "LOCAL",
-  "url" : "http://localhost:18081/artifactory/myapp-dev-local",
-  "packageType" : "Generic"
-}, {
-  "key" : "myapp-local",
-  "description" : "",
-  "type" : "LOCAL",
-  "url" : "http://localhost:18081/artifactory/myapp-local",
-  "packageType" : "Generic"
-}, {
-  "key" : "myapp-prod-local",
-  "description" : "",
-  "type" : "LOCAL",
-  "url" : "http://localhost:18081/artifactory/myapp-prod-local",
-  "packageType" : "Generic"
-}, {
-  "key" : "myapp-publish-local",
-  "description" : "",
-  "type" : "LOCAL",
-  "url" : "http://localhost:18081/artifactory/myapp-publish-local",
-  "packageType" : "Generic"
-}, {
-  "key" : "maven-central",
-  "description" : "",
-  "type" : "REMOTE",
-  "url" : "https://repo1.maven.org/maven2",
-  "packageType" : "Maven"
-}, {
-  "key" : "myapp-all",
-  "description" : "",
-  "type" : "VIRTUAL",
-  "url" : "http://localhost:18081/artifactory/myapp-all",
-  "packageType" : "Maven"
-} ]
+~~~bash
+./publish.sh 1.2.0
 ~~~
 
-Журнал 05.txt
-
-~~~
+~~~text
 Опубликовано: myapp-publish-local/myapp/1.2.0/myapp-1.2.0.tar.gz
 SHA-256 совпадает: 94705323e873fe60589267cda6939d6b57e235b58c84bf6ab34a427dd2ede92c
 ~~~
 
-## 6. Remote-репозиторий: кэш для внешнего мира
-
-Два времени JUnit, снимок кэша, отличие remote.
-
-Я создала Maven remote для Maven Central и дважды выполнила time curl для junit/junit/4.13.2/junit-4.13.2.jar. Затем проверила дерево кэша.
-
-В local я размещаю собственные файлы. Remote запрашивает их у внешнего источника и кэширует. Одного сравнения времени недостаточно для доказательства кэширования.
-
-Журнал 06.txt
-
+~~~bash
+export HOME=$root/.lab
+chmod 600 "$HOME/.netrc"
+curl -q -nfsS "$url/api/repositories"
 ~~~
+
+~~~text
+[
+  {"key": "example-repo-local", "description": "Example artifactory repository", "type": "LOCAL",
+   "url": "http://localhost:18081/artifactory/example-repo-local",
+   "packageType": "Generic"},
+  {"key": "myapp-dev-local", "description": "", "type": "LOCAL",
+   "url": "http://localhost:18081/artifactory/myapp-dev-local",
+   "packageType": "Generic"},
+  {"key": "myapp-local", "description": "", "type": "LOCAL",
+   "url": "http://localhost:18081/artifactory/myapp-local",
+   "packageType": "Generic"},
+  {"key": "myapp-prod-local", "description": "", "type": "LOCAL",
+   "url": "http://localhost:18081/artifactory/myapp-prod-local",
+   "packageType": "Generic"},
+  {"key": "myapp-publish-local", "description": "", "type": "LOCAL",
+   "url": "http://localhost:18081/artifactory/myapp-publish-local",
+   "packageType": "Generic"},
+  {"key": "maven-central", "description": "", "type": "REMOTE",
+   "url": "https://repo1.maven.org/maven2",
+   "packageType": "Maven"},
+  {"key": "myapp-all", "description": "", "type": "VIRTUAL",
+   "url": "http://localhost:18081/artifactory/myapp-all",
+   "packageType": "Maven"}
+]
+~~~
+
+Для CI я выбрала бы секрет, который передается через переменную окружения только шагу публикации. Тогда на агенте не остается файла с паролем для следующих сборок.
+
+## Задание 6. Кэш Maven Central
+
+~~~bash
+repo=maven-central
+for ((j=1;j<=2;j++)); do
+  time api -o /dev/null -w 'HTTP %{http_code}, %{time_total} s, %{size_download} bytes\n' \
+    "$url/$repo/junit/junit/4.13.2/junit-4.13.2.jar"
+done
+~~~
+
+~~~text
 HTTP 200, 0.953920 s, 384581 bytes
-
-real	0m0.973s
-user	0m0.003s
-sys	0m0.005s
 HTTP 200, 0.007722 s, 384581 bytes
-
-real	0m0.033s
-user	0m0.005s
-sys	0m0.006s
 ~~~
 
-![Рисунок 6. Два времени JUnit, снимок кэша, отличие remote](screenshots/06.png)
+![Файл junit-4.13.2.jar в maven-central-cache](screenshots/06.png)
 
-## 7. Virtual-репозиторий: один URL поверх всего
+Рисунок 2. Файл junit-4.13.2.jar в maven-central-cache
 
-myapp-all, код GET, dependency confusion.
+Локальный репозиторий хранит загруженные в него файлы. Удаленный получает их из внешнего источника и сохраняет копии в кэше.
 
-Я добавила maven-central в виртуальный Maven-репозиторий myapp-all и проверила GET того же JAR через виртуальный адрес.
+## Задание 7. Виртуальный репозиторий myapp-all
 
-При совпадении пути важен приоритет источников. Для фиксированного пути сначала проверяется local. Для защиты от dependency confusion я бы исключила внутренние пространства имён из внешних источников. При выборе версии по метаданным одного порядка может быть недостаточно.
-
-Журнал 07.txt
-
+~~~bash
+repo=myapp-all
+api -o /dev/null -w 'HTTP %{http_code}, %{time_total} s, %{size_download} bytes\n' \
+  "$url/$repo/junit/junit/4.13.2/junit-4.13.2.jar"
 ~~~
+
+~~~text
 HTTP 200, 0.310066 s, 384581 bytes
-
-real	0m0.328s
-user	0m0.003s
-sys	0m0.005s
 ~~~
 
-## 8. Promotion: из dev в прод
+Для одного и того же пути Artifactory сначала проверяет local. Чтобы исключить подмену зависимости (dependency confusion), внутренние имена пакетов стоит исключить из поиска во внешних источниках, особенно при выборе версии по метаданным.
 
-Dev и prod 1.2.0, суммы, риск пересборки.
+## Задание 8. Перенос версии 1.2.0 из dev в prod
 
-Я опубликовала 1.2.0 в dev, скачала в promo.tar.gz и загрузила этот же файл в prod. Сравнила shasum -a 256 с обоими ответами.
+![Локальные репозитории myapp-dev-local и myapp-prod-local](screenshots/08.png)
 
-Пересборка может изменить зависимости и временные метки. В prod нужно перенести проверенные байты из dev и сравнить SHA-256.
+Рисунок 3. Локальные репозитории myapp-dev-local и myapp-prod-local
 
-Журнал 08-dev.json
-
-~~~
-{
-  "repo" : "myapp-dev-local",
-  "path" : "/myapp/1.2.0/myapp-1.2.0.tar.gz",
-  "created" : "2026-12-20T19:05:30.983Z",
-  "createdBy" : "admin",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-dev-local/myapp/1.2.0/myapp-1.2.0.tar.gz",
-  "mimeType" : "application/x-gzip",
-  "size" : "220",
-  "checksums" : {
-    "sha1" : "3b90c1f4b770e01ee5f1bc6788667d5093332b50",
-    "md5" : "396762388009b8ab7a81c0874e37b31c",
-    "sha256" : "6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb"
-  },
-  "originalChecksums" : {
-    "sha256" : "6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-dev-local/myapp/1.2.0/myapp-1.2.0.tar.gz"
-}
+~~~bash
+tar -czf myapp-1.2.0.tar.gz -C myapp .
+path8=myapp/1.2.0/myapp-1.2.0.tar.gz
+api -T myapp-1.2.0.tar.gz "$url/myapp-dev-local/$path8"
+api -o promo.tar.gz "$url/myapp-dev-local/$path8"
+api -T promo.tar.gz "$url/myapp-prod-local/$path8"
+shasum -a 256 promo.tar.gz
 ~~~
 
-Журнал 08-prod.json
-
-~~~
-{
-  "repo" : "myapp-prod-local",
-  "path" : "/myapp/1.2.0/myapp-1.2.0.tar.gz",
-  "created" : "2026-12-20T19:05:31.060Z",
-  "createdBy" : "admin",
-  "downloadUri" : "http://localhost:18081/artifactory/myapp-prod-local/myapp/1.2.0/myapp-1.2.0.tar.gz",
-  "mimeType" : "application/x-gzip",
-  "size" : "220",
-  "checksums" : {
-    "sha1" : "3b90c1f4b770e01ee5f1bc6788667d5093332b50",
-    "md5" : "396762388009b8ab7a81c0874e37b31c",
-    "sha256" : "6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb"
-  },
-  "originalChecksums" : {
-    "sha256" : "6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb"
-  },
-  "uri" : "http://localhost:18081/artifactory/myapp-prod-local/myapp/1.2.0/myapp-1.2.0.tar.gz"
-}
-~~~
-
-Журнал 08.txt
-
-~~~
+~~~text
 6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb  promo.tar.gz
 myapp-dev-local 6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb
 myapp-prod-local 6d103137871f61472ed5afad483edf3291d6d1a91d6db214cd3f8504cdf8b1eb
 ~~~
 
-![Рисунок 8. Dev и prod 1.2.0, суммы, риск пересборки](screenshots/08.png)
+При повторной сборке могут измениться зависимости или временные метки файлов. Совпадение SHA-256 подтверждает, что в prod попал тот же архив, который проверили в dev.
 
-## 9. pipeline.sh — собираем мини-CI/CD
+## Задание 9. Публикация, деплой и проверка версии
 
-Скрипт, успех 1.3.0 и отказ 9.9.9.
-
-Я запустила ./pipeline.sh 1.3.0. Перед публикацией скрипт сверяет запрошенную версию с VERSION, поэтому для 9.9.9 он останавливается до загрузки.
-
-Код из pro09-pipeline/pipeline.sh
-
-~~~
+~~~bash
 #!/usr/bin/env bash
 # pipeline.sh — мини-CI/CD: публикация → деплой → проверка
 # Использование: ./pipeline.sh <версия>
@@ -572,36 +339,34 @@ else
 fi
 ~~~
 
-Журнал 09-negative.txt
-
-~~~
-=== Этап 1: публикация 9.9.9 ===
-Нет исходников версии 9.9.9
-exit=1
+~~~bash
+./pipeline.sh 1.3.0
 ~~~
 
-Журнал 09.txt
-
-~~~
+~~~text
 === Этап 1: публикация 1.3.0 ===
 Опубликовано: myapp-publish-local/myapp/1.3.0/myapp-1.3.0.tar.gz
 SHA-256 совпадает: 9aa573e6d34072ffc671dd8b3038e07250abc8138263f662776ee0a7e0c7ee48
 === Этап 2: деплой ===
 Последняя версия: 1.3.0
-Развёрнута версия: 1.3.0
+Развернута версия: 1.3.0
 === Этап 3: проверка ===
 OK: в продуктиве версия 1.3.0
 ~~~
 
-## 10. Настоящий CI: GitHub Actions
-
-publish.yml, отличие CI по README.
-
-В GitHub-hosted режиме workflow проверяет архив и явно пропускает публикацию. Для публикации предусмотрела переменную ART_RUNNER с меткой изолированного агента и три секрета из задания. Я заполнила publish.yml и локально проверила синтаксис, подготовку приложения и упаковку. После push в main я проверила [запуск GitHub Actions № 50668226849](https://github.com/Daryfd/artifactory-lab/actions/runs/50668226849). Агент успешно собрал архив и проверил VERSION и main.py. Шаг загрузки в Artifactory пропущен (skipped), так как локальный стенд недоступен облачному агенту.
-
-Код из pro10-ci/publish.yml
-
+~~~bash
+./pipeline.sh 9.9.9
 ~~~
+
+~~~text
+=== Этап 1: публикация 9.9.9 ===
+Нет исходников версии 9.9.9
+exit=1
+~~~
+
+## Задание 10. GitHub Actions. Файл publish.yml
+
+~~~yaml
 name: publish
 on:
   push:
@@ -652,31 +417,6 @@ jobs:
           echo "Опубликовано, HTTP $CODE"
 ~~~
 
-На ноутбуке результат зависит от локальных файлов и установленных утилит. CI выполняет описанные в Git шаги и сохраняет журнал конкретного коммита. Для воспроизводимости я бы закрепила версии инструментов. Localhost на агенте указывает на сам агент. Для запуска нужен доступный ему закрытый стенд.
+Запуски № 50668226849 и № 50668340007 завершились успешно (success). Оба раза агент собрал архив и проверил main.py и VERSION. Публикация пропущена (skipped). Общего стенда нет, а localhost облачного агента указывает на сам агент.
 
-Журнал 10-actions.json
-
-~~~
-{"conclusion":"success","event":"push","headSha":"7832566ad3e203855874ea0ff978156b8379d7f9","steps":[{"conclusion":"success","name":"Set up job"},{"conclusion":"success","name":"Run actions/checkout@v4"},{"conclusion":"success","name":"Подготовить приложение"},{"conclusion":"success","name":"Упаковать артефакт"},{"conclusion":"success","name":"Проверить архив"},{"conclusion":"success","name":"Отметить отсутствие стенда"},{"conclusion":"skipped","name":"Опубликовать в Artifactory"},{"conclusion":"success","name":"Post Run actions/checkout@v4"},{"conclusion":"success","name":"Complete job"}],"url":"https://github.com/Daryfd/artifactory-lab/actions/runs/50668226849"}
-~~~
-
-Журнал 10-local.txt
-
-~~~
-./
-./VERSION
-./main.py
-~~~
-
-Журнал 10-verify.txt
-
-~~~
-./
-./VERSION
-./main.py
-VERSION и main.py совпадают
-~~~
-
-## Заключение
-
-Подтвердила выполнение 10 из 10 заданий. Подробную сверку привела в progress.md.
+В CI сборка запускается по push для конкретного коммита в заданном окружении. На ноутбуке результат может зависеть от локальных файлов и установленных версий программ.
