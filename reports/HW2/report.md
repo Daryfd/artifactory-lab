@@ -597,7 +597,7 @@ OK: в продуктиве версия 1.3.0
 
 publish.yml, отличие CI по README.
 
-В GitHub-hosted режиме workflow проверяет архив и явно пропускает публикацию. Для публикации предусмотрела переменную ART_RUNNER с меткой изолированного агента и три секрета из задания. Я заполнила publish.yml и локально проверила синтаксис, подготовку приложения и упаковку. GitHub Actions не запускала.
+В GitHub-hosted режиме workflow проверяет архив и явно пропускает публикацию. Для публикации предусмотрела переменную ART_RUNNER с меткой изолированного агента и три секрета из задания. Я заполнила publish.yml и локально проверила синтаксис, подготовку приложения и упаковку. После push в main я проверила [запуск GitHub Actions № 50668226849](https://github.com/Daryfd/artifactory-lab/actions/runs/50668226849). Агент успешно собрал архив и проверил VERSION и main.py. Шаг загрузки в Artifactory пропущен (skipped), так как локальный стенд недоступен облачному агенту.
 
 Код из pro10-ci/publish.yml
 
@@ -653,6 +653,12 @@ jobs:
 ~~~
 
 На ноутбуке результат зависит от локальных файлов и установленных утилит. CI выполняет описанные в Git шаги и сохраняет журнал конкретного коммита. Для воспроизводимости я бы закрепила версии инструментов. Localhost на агенте указывает на сам агент. Для запуска нужен доступный ему закрытый стенд.
+
+Журнал 10-actions.json
+
+~~~
+{"conclusion":"success","event":"push","headSha":"7832566ad3e203855874ea0ff978156b8379d7f9","steps":[{"conclusion":"success","name":"Set up job"},{"conclusion":"success","name":"Run actions/checkout@v4"},{"conclusion":"success","name":"Подготовить приложение"},{"conclusion":"success","name":"Упаковать артефакт"},{"conclusion":"success","name":"Проверить архив"},{"conclusion":"success","name":"Отметить отсутствие стенда"},{"conclusion":"skipped","name":"Опубликовать в Artifactory"},{"conclusion":"success","name":"Post Run actions/checkout@v4"},{"conclusion":"success","name":"Complete job"}],"url":"https://github.com/Daryfd/artifactory-lab/actions/runs/50668226849"}
+~~~
 
 Журнал 10-local.txt
 
