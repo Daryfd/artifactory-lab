@@ -1,0 +1,4 @@
+-rw-r--r--  1 daryafadeeva  staff  210 Dec 20 21:29 myapp-1.0.0.tar.gz
+./
+./VERSION
+./main.py

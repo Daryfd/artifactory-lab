@@ -1,0 +1,76 @@
+{
+	"router": {
+		"node_id": "3e89be68d412",
+		"state": "HEALTHY",
+		"message": "OK",
+		"required_service_types": [
+			"jfrt",
+			"jfac",
+			"jfmd",
+			"jffe",
+			"jfob",
+			"jfcfg",
+			"jfevt",
+			"jftpl",
+			"jfbus"
+		]
+	},
+	"services": [
+		{
+			"service_id": "jfac@01maabgxg4qmdr0ta0ssts0gh2",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfbus@01maabg6n30s9p17yn800y0n26",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfcfg@01maabgxg4qmdr0ta0ssts0gh2",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfevt@01maabgxg4qmdr0ta0ssts0gh2",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jffe@01maabgxg4qmdr0ta0ssts0gh2",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfmd@01maabgrgczbqrz4n4ak0k5vc3",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfob@01maabg6n30s9p17yn800y0n26",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jfrt@01maabhv0n4j7309rchw631pee",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		},
+		{
+			"service_id": "jftpl@0000",
+			"node_id": "3e89be68d412",
+			"state": "HEALTHY",
+			"message": "OK"
+		}
+	]
+}
+HTTP 200
+UI 200

@@ -2,3 +2,9 @@
 myapp/
 deploy/
 *.tar.gz
+
+.env*
+.netrc
+.lab/
+.venv/
+node_modules/
