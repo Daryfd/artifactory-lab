@@ -1,0 +1,8 @@
+1.0.1-checked HTTP 204
+Найдено версий: 5, оставляем последние 2
+Удалено: 1.0.0
+Удалено: 1.0.1
+Удалено: 1.0.2
+    "uri" : "/1.0.3",
+    "uri" : "/1.0.4",
+  "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"

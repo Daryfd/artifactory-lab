@@ -16,7 +16,7 @@
 
 Скрипт retention, список 1.0.3 и 1.0.4.
 
-Я загрузила версии 1.0.0–1.0.4. В режиме предварительного просмотра скрипт выбрал три старые версии. Удаление и проверку итогового списка отложила до разрешения. В каталоге также остаётся успешная загрузка 1.0.1-checked из задания 14.
+Я опубликовала версии до 1.0.4. Отдельно удалила тестовую папку 1.0.1-checked из task14 и запустила ./cleanup.sh --apply. Число удаляемых версий вычислила как total − KEEP, поскольку macOS не поддерживает head -n -2.
 
 Код из pro01-cleanup/cleanup.sh
 
@@ -121,6 +121,28 @@ done
 }
 ~~~
 
+Журнал 01-after.json
+
+~~~
+{
+  "repo" : "myapp-local",
+  "path" : "/myapp",
+  "created" : "2026-12-20T18:49:30.918Z",
+  "createdBy" : "admin",
+  "lastModified" : "2026-12-20T18:49:30.918Z",
+  "modifiedBy" : "admin",
+  "lastUpdated" : "2026-12-20T18:49:30.918Z",
+  "children" : [ {
+    "uri" : "/1.0.3",
+    "folder" : true
+  }, {
+    "uri" : "/1.0.4",
+    "folder" : true
+  } ],
+  "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
+}
+~~~
+
 Журнал 01-before.json
 
 ~~~
@@ -153,6 +175,19 @@ done
   } ],
   "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
 }
+~~~
+
+Журнал 01-cleanup.txt
+
+~~~
+1.0.1-checked HTTP 204
+Найдено версий: 5, оставляем последние 2
+Удалено: 1.0.0
+Удалено: 1.0.1
+Удалено: 1.0.2
+    "uri" : "/1.0.3",
+    "uri" : "/1.0.4",
+  "uri" : "http://localhost:18081/artifactory/api/storage/myapp-local/myapp"
 ~~~
 
 Журнал 01-preview.txt
@@ -277,9 +312,21 @@ SHA-256 совпадает: 5c8784705708e861c3bf870249e085e5479371019536fc6b18b7
 
 Права developer, 201 и 403, объяснение.
 
-Я создала developer и myapp-dev через UI, проверила Read и Deploy/Cache без Delete/Overwrite. PUT вернул 201. Для DELETE и очистки тестового каталога жду разрешения.
+В интерфейсе я назначила developer права Read и Deploy/Cache. Загрузка файла вернула 201, попытка удаления от developer — 403. После проверки я удалила тестовый каталог от admin и получила 204.
 
 Я бы ограничила CI чтением и публикацией. Тогда при ошибке сборки или утечке учётных данных сохранятся старые версии для отката.
+
+Журнал 04-DELETE.txt
+
+~~~
+{
+  "errors" : [ {
+    "status" : 403,
+    "message" : "Artifact deletion error: Not enough permissions to delete/overwrite all artifacts under 'myapp-local/developer-test/test.txt' (user: 'developer' needs DELETE permission)."
+  } ]
+}
+HTTP 403
+~~~
 
 Журнал 04-PUT.txt
 
@@ -303,6 +350,12 @@ SHA-256 совпадает: 5c8784705708e861c3bf870249e085e5479371019536fc6b18b7
   "uri" : "http://localhost:18081/artifactory/myapp-local/developer-test/test.txt"
 }
 HTTP 201
+~~~
+
+Журнал 04-admin.txt
+
+~~~
+admin HTTP 204
 ~~~
 
 ![Рисунок 4. Права developer, 201 и 403, объяснение](screenshots/04-final.png)
@@ -620,4 +673,4 @@ VERSION и main.py совпадают
 
 ## Заключение
 
-Подтвердила выполнение 8 из 10 заданий. Подробную сверку привела в progress.md.
+Подтвердила выполнение 10 из 10 заданий. Подробную сверку привела в progress.md.
