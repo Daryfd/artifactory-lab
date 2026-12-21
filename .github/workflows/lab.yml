@@ -150,7 +150,7 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash ci/live.sh task02
-      - name: Task 03 — Authentication [Integration] · Authenticated admin request HTTP 200
+      - name: Task 03 — Authentication [Integration] · Authenticated PUT 201 with createdBy admin
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash ci/live.sh task03

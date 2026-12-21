@@ -49,9 +49,11 @@ case "$1" in
     [[ $code == 200 ]]
     ;;
   task03)
-    code=$("${request[@]}" -o /dev/null -w '%{http_code}' "$base/api/security/users")
-    echo "Authenticated users API HTTP $code"
-    [[ $code == 200 ]]
+    printf '%s\n' "$GITHUB_RUN_ID" > "$work/identity.txt"
+    code=$("${request[@]}" -T "$work/identity.txt" -o "$work/identity.json" -w '%{http_code}' "$base/$repo/ci-$GITHUB_RUN_ID/identity.txt")
+    echo "Authenticated PUT HTTP $code"
+    [[ $code == 201 ]]
+    jq -e '.createdBy == "admin" and .repo == "example-repo-local"' "$work/identity.json"
     ;;
   task05)
     "${request[@]}" -f "$base/api/repositories" | jq -e '.[] | select(.key=="example-repo-local" and .type=="LOCAL" and .packageType=="Generic")'
