@@ -52,18 +52,10 @@ async function main() {
       await p.waitForTimeout(800);
       await go('Next');
       await fields.last().waitFor({state:'hidden'});
-      // A password reset can end the session. Only skip visible optional panels.
-      mark('optional setup');
-      for (let i=0; i<5; i++) {
-        await p.waitForTimeout(1800);
-        const text = await p.locator('body').innerText();
-        if (/CONGRATULATIONS/i.test(text) && await exact('Finish').isVisible()) {
-          await go('Finish');
-          break;
-        }
-        if (!await exact(/^Skip$/i).isVisible()) break;
-        await go(/^Skip$/i);
-      }
+      // Leave optional proxy and repository setup untouched. Use an independent
+      // session so password rotation cannot pass on a cached admin session.
+      await p.waitForTimeout(3000);
+      await p.close();
       const fresh = await browser.newPage({viewport:{width:1500,height:960}});
       await login(process.env.ART_PASSWORD, fresh);
       mark('new password accepted');
@@ -73,7 +65,9 @@ async function main() {
     const reminder = p.getByText(/show me again/i).filter({visible:true}).first();
     if (await reminder.isVisible()) {
       await reminder.click();
+      await p.waitForTimeout(900);
       await p.keyboard.press('Escape');
+      await p.waitForTimeout(700);
     }
     if (action === 'permissions') {
       mark('user management');
@@ -146,9 +140,11 @@ async function main() {
   }
 }
 main().catch(error => {
-  console.error('UI failed at',stage,error.name);
+  const reason = ['intercepts pointer events','not enabled','not visible','strict mode violation',
+                  'waiting for locator','net::ERR'].find(label=>error.message.includes(label));
+  console.error('UI failed at',stage,error.name,reason);
   // Only controlled stage labels are recorded. Never include DOM, input or browser state.
   require('node:fs').writeFileSync(process.env.WORK+'/ui-error.json',
-    JSON.stringify({stage, error:error.name}));
+    JSON.stringify({stage, error:error.name, reason}));
   process.exitCode = 1;
 });
