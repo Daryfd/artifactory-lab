@@ -2,319 +2,211 @@ name: JFrog Artifactory — 25 этапов лабораторной
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash --noprofile --norc -e -u -o pipefail -x {0}
-
 jobs:
-  hw1:
-    name: ДЗ 1 — сборка и проверка материалов стенда
+  checks:
+    name: ${{ matrix.title }} [${{ matrix.category }}]
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      L: reports/HW1/logs
-      S: reports/HW1/screenshots
-      WORK: .ci-hw1
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: task01
+            title: Task 01 — Docker Compose
+            category: Auto
+            expected: Compose validates and lists postgres and artifactory
+          - id: task02
+            title: Task 02 — Healthcheck
+            category: Evidence
+            expected: HEALTHY and two HTTP 200 responses
+          - id: task03
+            title: Task 03 — Authentication
+            category: Evidence
+            expected: Completed onboarding and authenticated packages page
+          - id: task04
+            title: Task 04 — Local repository
+            category: Evidence
+            expected: Creation confirmation and local repository row
+          - id: task05
+            title: Task 05 — Repository API
+            category: Evidence
+            expected: myapp-local is LOCAL Generic in HTTP 200 JSON
+          - id: task06
+            title: Task 06 — Build application
+            category: Auto
+            expected: Build and run 1.0.0 with VERSION and main.py
+          - id: task07
+            title: Task 07 — Upload artifact
+            category: Evidence
+            expected: PUT 201 and checksums match Storage API
+          - id: task08
+            title: Task 08 — Artifact metadata
+            category: Evidence
+            expected: UI digests match all three upload checksums
+          - id: task09
+            title: Task 09 — Download artifact
+            category: Evidence
+            expected: GET 200 and size matches upload
+          - id: task10
+            title: Task 10 — SHA-256 verification
+            category: Auto
+            expected: Appending data changes SHA-256
+          - id: task11
+            title: Task 11 — Versioning
+            category: Auto
+            expected: Build and execute both application versions
+          - id: task12
+            title: Task 12 — File information
+            category: Evidence
+            expected: Storage path, size, checksums and both child versions
+          - id: task13
+            title: Task 13 — JSON pipeline
+            category: Auto
+            expected: Extract SHA-256 from recorded JSON and compare with PUT
+          - id: task14
+            title: Task 14 — Checksum validation
+            category: Evidence
+            expected: 201, 409, 409 and rejected path absent
+          - id: task15
+            title: Task 15 — AQL search
+            category: Evidence
+            expected: AQL returns three entries then one exact match
+          - id: pro01
+            title: Pro 01 — Retention
+            category: Evidence
+            expected: Three 204 deletions leave only 1.0.3 and 1.0.4
+          - id: pro02
+            title: Pro 02 — Publish
+            category: Evidence
+            expected: Publication 201 and confirmed SHA-256
+          - id: pro03
+            title: Pro 03 — Deploy
+            category: Evidence
+            expected: Deploy 1.1.0 then 1.1.1
+          - id: pro04
+            title: Pro 04 — Permissions
+            category: Evidence
+            expected: Developer PUT 201 and DELETE 403
+          - id: pro05
+            title: Pro 05 — Secrets
+            category: Auto
+            expected: Missing ART_PASSWORD stops publish before build
+          - id: pro06
+            title: Pro 06 — Remote repository
+            category: Evidence
+            expected: Two timed HTTP 200 downloads and matching cache hash
+          - id: pro07
+            title: Pro 07 — Virtual repository
+            category: Evidence
+            expected: Virtual HTTP 200 and same SHA-256 as remote
+          - id: pro08
+            title: Pro 08 — Promotion
+            category: Evidence
+            expected: Four digests match after two uploads and downloads
+          - id: pro09
+            title: Pro 09 — CI/CD pipeline
+            category: Evidence
+            expected: Publish, deploy and verify 1.3.0
+          - id: pro10
+            title: Pro 10 — GitHub Actions
+            category: Auto
+            expected: Execute three actual build steps from matching YAML
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: task01 · Compose в CI и журнал запуска на Mac
+      - name: ${{ matrix.expected }}
+        id: verify
+        run: python3 ci/check.py ${{ matrix.category }} ${{ matrix.id }}
+      - name: Record condition and outcome
+        if: always()
         run: |
-          docker compose version
-          DB_PASSWORD=validation-only docker compose config --services
-          cat "$L/01.txt"
-          grep -E 'daryfd-artifactory +.*Up' "$L/01.txt"
-          grep -E 'daryfd-artifactory-postgres +.*Up' "$L/01.txt"
+          {
+            echo '### ${{ matrix.title }} [${{ matrix.category }}]'
+            echo 'Command `python3 ci/check.py ${{ matrix.category }} ${{ matrix.id }}`'
+            echo 'Expected — ${{ matrix.expected }}'
+            echo 'Outcome — **${{ steps.verify.outcome }}**'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: task01 · Отрицательный тест — Compose без DB_PASSWORD
-        run: |
-          rc=0
-          env -u DB_PASSWORD docker compose config --quiet 2> compose-error.txt || rc=$?
-          cat compose-error.txt
-          test "$rc" -ne 0
-          grep -F 'DB_PASSWORD' compose-error.txt
-
-      - name: task02 · Health и UI — ответы стенда
-        run: |
-          sed '/^HTTP /,$d' "$L/02.txt" | jq -e '
-            (.router.state == "HEALTHY") and (.services | length > 0)
-            and all(.services[]; .state == "HEALTHY")'
-          grep -x 'HTTP 200' "$L/02.txt"
-          grep -x 'UI 200' "$L/02.txt"
-
-      - name: task03 · Вход в UI — снимки экрана
-        run: |
-          for image in "$S/03.png" "$S/03-main.png"; do
-            file "$image" | grep 'PNG image data'
-          done
-
-      - name: task04 · Создание myapp-local — снимок интерфейса
-        run: |
-          file "$S/04.png" | grep 'PNG image data'
-          grep -F 'screenshots/04.png' reports/HW1/report.md
-
-      - name: task05 · Список репозиториев — ответ API
-        run: |
-          jq -e '.[] | select(.key == "myapp-local" and .type == "LOCAL"
-            and .packageType == "Generic")' "$L/05.json"
-
-      - name: task06 · Сборка myapp 1.0.0 в CI
-        run: |
-          mkdir -p "$WORK/myapp"
-          cd "$WORK"
-          echo "print('hello from myapp')" > myapp/main.py
-          echo 1.0.0 > myapp/VERSION
-          python3 myapp/main.py
-          tar -czf myapp-1.0.0.tar.gz -C myapp .
-          tar -tzf myapp-1.0.0.tar.gz
-          test "$(tar -xOzf myapp-1.0.0.tar.gz ./VERSION)" = 1.0.0
-
-      - name: task06 · Отрицательный тест — файл отсутствует в архиве
-        run: |
-          cd "$WORK"
-          rc=0
-          LC_ALL=C tar -xOzf myapp-1.0.0.tar.gz ./missing.py 2> missing.txt || rc=$?
-          cat missing.txt
-          test "$rc" -ne 0
-          grep -F 'missing.py' missing.txt
-
-      - name: task07 · upload.sh и сохраненный ответ PUT
-        run: |
-          bash -n task07-upload/upload.sh
-          jq -e 'select(.repo == "myapp-local" and
-            .path == "/myapp/1.0.0/myapp-1.0.0.tar.gz" and
-            (.checksums.sha256 | test("^[a-f0-9]{64}$")))' "$L/07.json"
-
-      - name: task08 · Снимок Checksums и сумма из API
-        run: |
-          file "$S/08.png" | grep 'PNG image data'
-          jq -r .checksums.sha256 "$L/07.json"
-
-      - name: task09 · Скачивание на Mac — проверка размера
-        run: |
-          cat "$L/09.txt"
-          test "$(awk '{print $5}' "$L/09.txt")" = "$(jq -r .size "$L/07.json")"
-          grep -F 'myapp-1.0.0.tar.gz' "$L/09.txt"
-
-      - name: task10 · Подмена копии в CI и сверка журнала SHA-256
-        run: |
-          cat "$L/10.txt"
-          awk -v hash="$(jq -r .checksums.sha256 "$L/07.json")" '
-            NR==1 || NR==2 {if ($2!=hash) bad=1}
-            NR==3 {if ($1==hash) bad=1}
-            NR==4 {if ($1!=hash) bad=1}
-            END {exit (bad || NR!=4)}' "$L/10.txt"
-          cd "$WORK"
-          cp myapp-1.0.0.tar.gz changed.tar.gz
-          echo "кусок мусора" >> changed.tar.gz
-          shasum -a 256 myapp-1.0.0.tar.gz changed.tar.gz
-          if cmp -s myapp-1.0.0.tar.gz changed.tar.gz; then exit 1; fi
-
-      - name: task10 · Отрицательный тест — проверка поврежденной копии
-        run: |
-          cd "$WORK"
-          shasum -a 256 myapp-1.0.0.tar.gz | sed 's/myapp-1.0.0.tar.gz/changed.tar.gz/' > expected.sha256
-          rc=0
-          LC_ALL=C shasum -a 256 -c expected.sha256 > verification.txt 2>&1 || rc=$?
-          cat verification.txt
-          test "$rc" = 1
-          grep -F 'changed.tar.gz: FAILED' verification.txt
-
-      - name: task10 · Восстановление копии и повторная проверка
-        run: |
-          cd "$WORK"
-          cp myapp-1.0.0.tar.gz changed.tar.gz
-          shasum -a 256 -c expected.sha256
-          cmp myapp-1.0.0.tar.gz changed.tar.gz
-
-      - name: task11 · Сборка 1.0.1 в CI и снимок двух версий
-        run: |
-          file "$S/11.png" | grep 'PNG image data'
-          cd "$WORK"
-          echo "print('hello from myapp v1.0.1')" > myapp/main.py
-          echo 1.0.1 > myapp/VERSION
-          tar -czf myapp-1.0.1.tar.gz -C myapp .
-          shasum -a 256 myapp-1.0.*.tar.gz
-          test "$(tar -xOzf myapp-1.0.1.tar.gz ./VERSION)" = 1.0.1
-
-      - name: task11 · Распаковка и запуск двух версий
-        run: |
-          cd "$WORK"
-          for version in 1.0.0 1.0.1; do
-            mkdir "$version"
-            tar -xzf "myapp-$version.tar.gz" -C "$version"
-            test "$(cat "$version/VERSION")" = "$version"
-            python3 "$version/main.py"
-          done
-
-      - name: task12 · Метаданные из Storage API
-        run: |
-          jq -e '{size,createdBy,created,checksums,downloadUri}' "$L/12.json"
-          jq -e '[.children[].uri] | sort == ["/1.0.0","/1.0.1"]' "$L/12-folder.json"
-
-      - name: task13 · Извлечение SHA-256 через grep и cut
-        run: |
-          bash -n task13-pipe/info.sh
-          hash=$(grep "sha256" "$L/12.json" | sed -n '1p' | cut -d'"' -f4)
-          test "$hash" = "$(cat "$L/13.txt")"
-          test "$hash" = "$(jq -r .checksums.sha256 "$L/07.json")"
-
-      - name: task14 · Верная сумма — ответ стенда 201
-        run: |
-          bash -n task14-checksum/checked-upload.sh
-          grep -x 'HTTP-код: 201' "$L/14.txt"
-
-      - name: task14 · Ошибка суммы — сохраненный отказ 409
-        run: |
-          grep -x 'HTTP-код: 409' "$L/14.txt"
-          grep -F "original='0000'" "$L/14.txt"
-          test "$(jq -r .checksums.sha256 "$L/11.json")" = "$(jq -r .checksums.sha256 "$L/14-after.json")"
-
-      - name: task15 · AQL — проверка обоих сохраненных результатов
-        run: |
-          grep '^items.find' "$L/15.txt"
-          sed '/^items.find/d' "$L/15.txt" | jq -se '
-            (length == 2) and (.[0].results | length == 3) and
-            (.[1].results | length == 1) and
-            .[1].results[0].path == "myapp/1.0.0" and
-            .[1].results[0].name == "myapp-1.0.0.tar.gz"'
-
-  hw2:
-    name: ДЗ 2 — скрипты и проверка материалов стенда
+  live:
+    name: JFrog OSS [Integration]
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      L: reports/HW2/logs
-      S: reports/HW2/screenshots
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Task 01 — Docker Compose [Integration] · Two running services and PostgreSQL ready
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task01
+      - name: Task 02 — Healthcheck [Integration] · Healthy router and services, UI HTTP 200
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task02
+      - name: Task 03 — Authentication [Integration] · Authenticated admin request HTTP 200
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task03
+      - name: Task 05 — Repository API [Integration] · Default local Generic repository returned by API
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task05
+      - name: Task 07 — Upload artifact [Integration] · Upload 201 with SHA-256
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task07
+      - name: Task 09 — Download artifact [Integration] · Byte-identical downloaded archive
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task09
+      - name: Task 10 — SHA-256 verification [Integration] · SHA-256 matches Storage API
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task10
+      - name: Task 12 — File information [Integration] · Correct path and positive size
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task12
+      - name: Task 14 — Checksum validation [Integration] · PUT 201 and 409, missing rejected path 404
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task14
+      - name: Task 15 — AQL search [Integration] · Exactly one AQL match
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash ci/live.sh task15
+      - name: Container status
+        if: always()
+        run: docker ps -a --format '{{.Names}} {{.Status}}'
 
-      - name: pro01 · Retention — расчет без удаления и итоговый список
-        run: |
-          bash -n pro01-cleanup/cleanup.sh
-          versions=$(jq -r '.children[].uri' "$L/01-before.json" | grep -E '^/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V)
-          cat "$L/01-cleanup.txt"
-          test "$(echo "$versions" | tail -n 2)" = "$(jq -r '.children[].uri' "$L/01-after.json" | sort -V)"
-
-      - name: pro02 · publish.sh — успешная публикация на Mac
-        run: |
-          bash -n pro02-publish/publish.sh
-          grep -F 'Опубликовано:' "$L/02.txt"
-          grep -F 'SHA-256 совпадает' "$L/02.txt"
-
-      - name: pro02 · Неверный пароль — сохраненный отказ 401
-        run: |
-          grep 'HTTP 401' "$L/02-negative.txt"
-          grep -x 'exit=1' "$L/02-negative.txt"
-
-      - name: pro02 · Отрицательный тест — запуск без версии
-        run: |
-          rc=0
-          env -u ART_PASSWORD bash pro02-publish/publish.sh 2> args.txt || rc=$?
-          cat args.txt
-          test "$rc" = 1
-          grep -F 'Использование: ./publish.sh' args.txt
-
-      - name: pro03 · deploy.sh — журнал двух развертываний
-        run: |
-          bash -n pro03-deploy/deploy.sh
-          cat "$L/03.txt"
-          for v in 1.1.0 1.1.1; do
-            grep -Fx "Развёрнута версия: $v" "$L/03.txt"
-          done
-
-      - name: pro03 · Отрицательный тест — деплой без учетных данных
-        run: |
-          rc=0
-          env -u ART_PASSWORD bash pro03-deploy/deploy.sh 2> deploy-error.txt || rc=$?
-          cat deploy-error.txt
-          test "$rc" = 1
-          grep -F 'Задайте переменную ART_PASSWORD' deploy-error.txt
-
-      - name: pro04 · Загрузка developer — ответ PUT на стенде
-        run: |
-          file "$S/04-final.png" | grep 'PNG image data'
-          grep -x 'HTTP 201' "$L/04-PUT.txt"
-
-      - name: pro04 · Удаление без прав — сохраненный отказ 403
-        run: |
-          grep -F 'Not enough permissions' "$L/04-DELETE.txt"
-          grep -x 'HTTP 403' "$L/04-DELETE.txt"
-          grep -x 'admin HTTP 204' "$L/04-admin.txt"
-
-      - name: pro05 · Отрицательный тест — публикация без пароля
-        run: |
-          rc=0
-          env -u ART_PASSWORD bash pro02-publish/publish.sh 1.2.0 2> publish-error.txt || rc=$?
-          cat publish-error.txt
-          test "$rc" = 1
-          grep -F 'Задайте переменную ART_PASSWORD' publish-error.txt
-
-      - name: pro05 · Публикация и curl -n — данные стенда
-        run: |
-          grep 'Опубликовано:' "$L/05.txt"
-          jq -er '.[] | select(.key=="myapp-local") | .key' "$L/05-netrc.json"
-
-      - name: pro06 · Кэш Maven — два измерения со стенда
-        run: |
-          file "$S/06.png" | grep 'PNG image data'
-          grep '^HTTP' "$L/06.txt"
-          test "$(grep -c '^HTTP 200,' "$L/06.txt")" = 2
-
-      - name: pro07 · Виртуальный репозиторий — ответ стенда
-        run: |
-          grep '^HTTP 200,' "$L/07.txt"
-          test "$(awk 'NR==1 {print $5}' "$L/06.txt")" = "$(awk 'NR==1 {print $5}' "$L/07.txt")"
-
-      - name: pro08 · Promotion — сравнение SHA-256 dev и prod
-        run: |
-          file "$S/08.png" | grep 'PNG image data'
-          cat "$L/08.txt"
-          hash=$(awk 'NR==1 {print $1}' "$L/08.txt")
-          for repo in dev prod; do
-            test "$(jq -er .checksums.sha256 "$L/08-$repo.json")" = "$hash"
-          done
-
-      - name: pro09 · Успешный релиз 1.3.0 на стенде
-        run: |
-          cat "$L/09.txt"
-          grep -F 'в продуктиве версия 1.3.0' "$L/09.txt"
-
-      - name: pro09 · Отрицательный тест — версия 9.9.9 отсутствует
-        run: |
-          cd pro09-pipeline
-          rc=0
-          env -u ART_PASSWORD bash pipeline.sh 9.9.9 > pipeline-error.txt 2>&1 || rc=$?
-          cat pipeline-error.txt
-          grep -F "Нет исходников версии 9.9.9" pipeline-error.txt
-          test "$rc" = 1
-          test "$(cat ../pro02-publish/myapp/VERSION)" != 9.9.9
-
-      - name: pro10 · Проверка publish.yml и сборка архива в CI
-        run: |
-          cmp pro10-ci/publish.yml .github/workflows/publish.yml
-          jq -e 'select(.conclusion=="success") | .steps[] | {name,conclusion}' "$L/10-actions.json"
-          mkdir .ci-app
-          cp pro02-publish/myapp/main.py .ci-app/
-          echo "$GITHUB_RUN_NUMBER" > .ci-app/VERSION
-          tar -czf release.tar.gz -C .ci-app .
-          tar -tzf release.tar.gz
-          test "$(tar -xOzf release.tar.gz ./VERSION)" = "$GITHUB_RUN_NUMBER"
-          shasum -a 256 release.tar.gz
-
-      - name: pro10 · Распаковка и проверка приложения в CI
-        run: |
-          mkdir release
-          tar -xzf release.tar.gz -C release
-          cmp pro02-publish/myapp/main.py release/main.py
-          cat release/VERSION
-          python3 release/main.py
+  summary:
+    name: Test Summary
+    needs: [checks, live]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Collect job and integration step conclusions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const options = {...context.repo, run_id: context.runId, per_page: 100}
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, options)
+            const matrix = jobs.filter(j => /\[(Auto|Evidence)\]$/.test(j.name))
+            const live = jobs.find(j => j.name === 'JFrog OSS [Integration]')
+            const steps = (live?.steps ?? []).filter(s => s.name.includes('[Integration]'))
+            const row = (name, result) => [name, result === 'skipped' ? 'SKIPPED — prerequisite unavailable' : (result || 'BLOCKED')]
+            const rows = [...matrix.sort((a,b) => a.name.localeCompare(b.name)), ...steps].map(j => row(j.name,j.conclusion))
+            await core.summary.addHeading('Test Summary')
+              .addRaw('Auto — runner без JFrog. Evidence — анализ записей repeat25. Integration — один временный JFrog OSS на runner.').addEOL()
+              .addTable([[{data:'Проверка и категория',header:true},{data:'Результат',header:true}], ...rows]).write()
+            if (matrix.length !== 25 || steps.length !== 10 || rows.some(r => r[1] !== 'success') || live?.conclusion !== 'success')
+              core.setFailed('Missing, skipped or failed checks. Inspect job logs and prerequisite steps.')
