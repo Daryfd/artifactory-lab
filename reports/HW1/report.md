@@ -1,304 +1,231 @@
-# Лабораторная работа по JFrog Artifactory
+# JFrog Artifactory · ДЗ № 1
 
-Домашнее задание № 1. Базовый уровень
+**Фадеева Дарья**
 
-Выполнила Фадеева Дарья
+Команды сокращены для чтения. A = http://localhost:18081/artifactory. curl -n использует отдельный .netrc. Снимки и журналы относятся к repeat25. P = myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz.
 
-2026
+## task01 · Запуск Docker Compose
 
-## Задание 1. Запуск стенда
-
-~~~bash
+```bash
+docker version
 docker compose up -d
 docker compose ps
-~~~
+```
 
-~~~text
-NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS
-daryfd-artifactory releases-docker.jfrog.io/jfrog/artifactory-oss:latest "/usr/local/bin/fips…" artifactory 1 second ago Up Less than a second (health: starting) 127.0.0.1:18081->8081/tcp, 127.0.0.1:18082->8082/tcp
-daryfd-artifactory-postgres postgres:16-alpine "docker-entrypoint.s…" postgres 27 seconds ago Up 27 seconds (healthy) 5432/tcp
-~~~
+Оба контейнера repeat25 запущены. PostgreSQL готов, Artifactory проходит инициализацию.
 
-## Задание 2. Готовность Artifactory
+Изолированный проект использовал чистые тома и отдельные имена контейнеров. После проверки исходный стенд восстановлен.
 
-~~~bash
-curl -fsS -w '\nHTTP %{http_code}\n' localhost:18082/router/api/v1/system/health
-curl -sS -o /dev/null -w 'UI %{http_code}\n' localhost:18082/ui/
-~~~
+![Запуск Docker Compose](screenshots/repeat25/task01.png)
 
-~~~text
-{"router":{"node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK",
-   "required_service_types":
-   ["jfrt", "jfac", "jfmd", "jffe", "jfob", "jfcfg", "jfevt", "jftpl", "jfbus"]},
- "services":[
-  {"service_id": "jfac@01maabgxg4qmdr0ta0ssts0gh2",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfbus@01maabg6n30s9p17yn800y0n26",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfcfg@01maabgxg4qmdr0ta0ssts0gh2",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfevt@01maabgxg4qmdr0ta0ssts0gh2",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jffe@01maabgxg4qmdr0ta0ssts0gh2",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfmd@01maabgrgczbqrz4n4ak0k5vc3",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfob@01maabg6n30s9p17yn800y0n26",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jfrt@01maabhv0n4j7309rchw631pee",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"},
-  {"service_id": "jftpl@0000",
-   "node_id": "3e89be68d412",
-   "state": "HEALTHY", "message": "OK"}
- ]}
-HTTP 200
-UI 200
-~~~
+[Журнал](logs/repeat25/task01.log)
 
-## Задание 3. Вход и смена пароля администратора
+## task02 · Готовность Artifactory
 
-![Завершение первичной настройки](screenshots/03.png)
+```bash
+curl -fsS http://localhost:18082/router/api/v1/system/health
+curl -s -o /dev/null -w '%{http_code}' http://localhost:18082/ui/
+```
 
-Рисунок 1. Завершение первичной настройки
+При старте health вернул 503. После инициализации health и UI вернули 200, все сервисы HEALTHY.
 
-![Главная страница после входа под admin](screenshots/03-main.png)
+![Готовность Artifactory](screenshots/repeat25/task02.png)
 
-Рисунок 2. Главная страница после входа под admin
+[Журнал](logs/repeat25/task02.log)
 
-## Задание 4. Создание локального репозитория
+## task03 · Первый вход
 
-![Репозиторий myapp-local в списке локальных репозиториев](screenshots/04.png)
+```bash
+http://localhost:18082/ui/
+Get Started → Reset Admin Password → Next → Skip → Finish
+```
 
-Рисунок 3. Репозиторий myapp-local в списке локальных репозиториев
+Пароль admin изменён в мастере. Повторный вход в отдельном профиле открыл /ui/packages.
 
-## Задание 5. Список репозиториев через API
+Снимок сделан после входа. Пароль и данные сеанса в отчёт не включены.
 
-~~~bash
-url=http://localhost:18081/artifactory
-api(){ curl -q -fsS --max-time 90 -u "admin:$ART_PASSWORD" "$@"; }
-api "$url/api/repositories"
-~~~
+![Первый вход](screenshots/repeat25/task03.png)
 
-~~~text
-[
-  {
-    "key": "example-repo-local",
-    "description": "Example artifactory repository",
-    "type": "LOCAL",
-    "url": "http://localhost:18081/artifactory/example-repo-local",
-    "packageType": "Generic"
-  },
-  {
-    "key": "myapp-local",
-    "description": "",
-    "type": "LOCAL",
-    "url": "http://localhost:18081/artifactory/myapp-local",
-    "packageType": "Generic"
-  }
-]
-~~~
+[Журнал](logs/repeat25/task03.log)
 
-## Задание 6. Сборка архива myapp 1.0.0
+## task04 · Локальный репозиторий
 
-~~~bash
+```bash
+Administration → Repositories → Create a Repository
+Local → Generic → myapp-local → Create Local Repository
+```
+
+В интерфейсе создан myapp-local типа Local / Generic. В списке появилась новая строка.
+
+![Локальный репозиторий](screenshots/repeat25/task04.png)
+
+[Журнал](logs/repeat25/task04.log)
+
+## task05 · Список репозиториев
+
+```bash
+curl -fsSn "$A/api/repositories"
+```
+
+HTTP 200. В ответе есть myapp-local с типом LOCAL и форматом Generic.
+
+![Список репозиториев](screenshots/repeat25/task05.png)
+
+[Журнал](logs/repeat25/task05.log)
+
+## task06 · Сборка приложения
+
+```bash
 mkdir myapp
 echo "print('hello from myapp')" > myapp/main.py
 echo 1.0.0 > myapp/VERSION
 tar -czf myapp-1.0.0.tar.gz -C myapp .
 tar -tzf myapp-1.0.0.tar.gz
-~~~
+```
 
-~~~text
-./
-./VERSION
-./main.py
-~~~
+Архив 1.0.0 занимает 210 байт. Внутри два файла — VERSION и main.py.
 
-## Задание 7. Публикация архива
+![Сборка приложения](screenshots/repeat25/task06.png)
 
-~~~bash
-#!/usr/bin/env bash
-set -euo pipefail
-# upload.sh — публикация готового архива в Artifactory
-PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
-VERSION="1.0.0"
+[Журнал](logs/repeat25/task06.log)
 
-curl -fsS -u "admin:$PASSWORD" -T myapp-$VERSION.tar.gz \
-  http://localhost:18081/artifactory/myapp-local/myapp/$VERSION/myapp-$VERSION.tar.gz
-~~~
+## task07 · Публикация архива
 
-~~~bash
-cp ../task06-build-app/myapp-1.0.0.tar.gz .
-./upload.sh
-~~~
+```bash
+F=myapp-1.0.0.tar.gz
+curl -fsSn -T "$F" -w '%{http_code}' "$A/myapp-local/myapp/1.0.0/$F"
+```
 
-~~~text
-{
-  "repo": "myapp-local",
-  "path": "/myapp/1.0.0/myapp-1.0.0.tar.gz",
-  "created": "2026-12-20T18:49:30.890Z",
-  "createdBy": "admin",
-  "downloadUri": "http://localhost:18081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz",
-  "mimeType": "application/x-gzip",
-  "size": "210",
-  "checksums": {
-    "sha1": "aa2bfca6ecf311d6f384f9107a6933fdd338fbac",
-    "md5": "acf71d8f72112290dd150530bee2ff03",
-    "sha256": "78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73"
-  },
-  "originalChecksums": {
-    "sha256": "78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73"
-  },
-  "uri": "http://localhost:18081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
-}
-~~~
+HTTP 201. Сервер принял myapp-1.0.0.tar.gz в myapp-local и вернул три контрольные суммы.
 
-## Задание 8. Контрольные суммы в интерфейсе
+![Публикация архива](screenshots/repeat25/task07.png)
 
-![Панель Checksums для myapp-1.0.0.tar.gz](screenshots/08.png)
+[Журнал](logs/repeat25/task07.log)
 
-Рисунок 4. Панель Checksums для myapp-1.0.0.tar.gz
+## task08 · Свойства артефакта
 
-## Задание 9. Скачивание архива
+```bash
+Artifactory → Artifacts → myapp-local → myapp → 1.0.0
+myapp-1.0.0.tar.gz → General → Checksums
+```
 
-~~~bash
-file=myapp-1.0.0.tar.gz
-path0=myapp-local/myapp/1.0.0/$file
-api -O "$url/$path0"
-ls -la "$file"
-~~~
+SHA-256, SHA-1 и MD5 в интерфейсе совпали с ответом PUT. Размер файла — 210 байт.
 
-~~~text
--rw-r--r--  1 daryafadeeva  staff  210 Dec 20 21:50 myapp-1.0.0.tar.gz
-~~~
+![Свойства артефакта](screenshots/repeat25/task08.png)
 
-## Задание 10. Проверка целостности по SHA-256
+[Журнал](logs/repeat25/task08.log)
 
-~~~bash
-shasum -a 256 "$file"
-api "$url/api/storage/$path0" | jq -er .checksums.sha256
-echo "кусок мусора" >> "$file"
-shasum -a 256 "$file"
-api -O "$url/$path0"
-shasum -a 256 "$file"
-~~~
+## task09 · Скачивание
 
-~~~text
-local 78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73
-API   78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73
-После подмены
-df96b515f18357481009cf3a8234fcbe82a5459fa1635af526b838fc453f3b0e
-После повторной загрузки
-78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73
-~~~
+```bash
+curl -fsSn -O "$A/$P"
+ls -la myapp-1.0.0.tar.gz
+tar -tzf myapp-1.0.0.tar.gz
+```
 
-## Задание 11. Выпуск версии 1.0.1
+HTTP 200. Размер скачанного архива — 210 байт. Список файлов совпал с исходным.
 
-~~~bash
+В выводе ls убраны владелец и группа.
+
+![Скачивание](screenshots/repeat25/task09.png)
+
+[Журнал](logs/repeat25/task09.log)
+
+## task10 · Проверка SHA-256
+
+```bash
+shasum -a 256 myapp-1.0.0.tar.gz
+curl -fsSn "$A/api/storage/$P" | jq -r .checksums.sha256
+cp myapp-1.0.0.tar.gz corrupted.tar.gz
+echo "кусок мусора" >> corrupted.tar.gz
+shasum -a 256 corrupted.tar.gz
+```
+
+SHA-256 скачанного файла совпал с API. Добавление данных в отдельную копию изменило сумму.
+
+```text
+download 34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32
+API      34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32
+ac4c3e063c254a0ba72baf9b8037a04bced81b21cf4cac22120cc03720bfeffe  corrupted.tar.gz
+```
+
+![Проверка SHA-256](screenshots/repeat25/task10.png)
+
+[Журнал](logs/repeat25/task10.log)
+
+## task11 · Вторая версия приложения
+
+```bash
 echo "print('hello from myapp v1.0.1')" > myapp/main.py
 echo 1.0.1 > myapp/VERSION
-tar -czf myapp-1.0.1.tar.gz -C myapp .
-api -T myapp-1.0.1.tar.gz "$url/myapp-local/myapp/1.0.1/myapp-1.0.1.tar.gz"
-~~~
+F=myapp-1.0.1.tar.gz
+tar -czf "$F" -C myapp .
+curl -fsSn -T "$F" "$A/myapp-local/myapp/1.0.1/$F"
+```
 
-![Версии 1.0.0 и 1.0.1 в дереве myapp-local](screenshots/11.png)
+HTTP 201. В дереве одновременно видны 1.0.0 и 1.0.1. Новый архив занимает 218 байт.
 
-Рисунок 5. Версии 1.0.0 и 1.0.1 в дереве myapp-local
+![Вторая версия приложения](screenshots/repeat25/task11.png)
 
-## Задание 12. Паспорт артефакта
+[Журнал](logs/repeat25/task11.log)
 
-~~~bash
-api "$url/api/storage/$path0"
-~~~
+## task12 · Паспорт файла
 
-~~~text
-{
-  "repo": "myapp-local",
-  "path": "/myapp/1.0.0/myapp-1.0.0.tar.gz",
-  "created": "2026-12-20T18:49:30.890Z",
-  "createdBy": "admin",
-  "lastModified": "2026-12-20T18:49:30.890Z",
-  "modifiedBy": "admin",
-  "lastUpdated": "2026-12-20T18:49:30.925Z",
-  "downloadUri": "http://localhost:18081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz",
-  "mimeType": "application/x-gzip",
-  "size": "210",
-  "checksums": {
-    "sha1": "aa2bfca6ecf311d6f384f9107a6933fdd338fbac",
-    "md5": "acf71d8f72112290dd150530bee2ff03",
-    "sha256": "78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73"
-  },
-  "originalChecksums": {
-    "sha256": "78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73"
-  },
-  "uri": "http://localhost:18081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
-}
-~~~
+```bash
+curl -fsSn "$A/api/storage/$P"
+curl -fsSn "$A/api/storage/myapp-local/myapp/" | jq .children
+```
 
-## Задание 13. Извлечение SHA-256 из JSON
+HTTP 200. Storage API вернул размер, путь, даты и суммы. В папке две версии.
 
-~~~bash
-#!/usr/bin/env bash
-set -euo pipefail
-# info.sh — выводит контрольную сумму артефакта
-PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
+![Паспорт файла](screenshots/repeat25/task12.png)
 
-curl -fsS -u "admin:$PASSWORD" \
-  http://localhost:18081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz \
-  | grep "sha256" | sed -n '1p' | cut -d'"' -f4
-~~~
+[Журнал](logs/repeat25/task12.log)
 
-~~~text
-78c72882ba60f5877b8ac266978ca6da451ac862ff47845f874927437e1f5c73
-~~~
+## task13 · Извлечение SHA-256
 
-## Задание 14. Проверка суммы при загрузке
+```bash
+curl -fsSn "$A/api/storage/$P" | grep "sha256" | sed -n '1p' | cut -d'"' -f4
+curl -fsSn "$A/api/storage/$P" | jq -r .checksums.sha256
+```
 
-~~~bash
-#!/usr/bin/env bash
-set -euo pipefail
-# checked-upload.sh — загрузка с проверкой контрольной суммы на приеме
-PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
-SUM=${SUM:-$(shasum -a 256 myapp-1.0.1.tar.gz | cut -d' ' -f1)}
+grep и cut вернули тот же SHA-256, что и jq. Выбрано первое совпадение из checksums.
 
-curl --fail-with-body -sS -u "admin:$PASSWORD" \
-  -H "X-Checksum-Sha256:$SUM" \
-  -T myapp-1.0.1.tar.gz \
-  -w "\nHTTP-код: %{http_code}\n" \
-  http://localhost:18081/artifactory/myapp-local/myapp/1.0.1-checked/myapp-1.0.1.tar.gz
-~~~
+![Извлечение SHA-256](screenshots/repeat25/task13.png)
 
-~~~bash
-./checked-upload.sh
-SUM=0000 ./checked-upload.sh
-~~~
+[Журнал](logs/repeat25/task13.log)
 
-~~~text
-SHA-256   3bdea76abf46b3627546031dd02f001b7f4f57f538821e1df25b5c154726c9a4
-HTTP-код: 201
-HTTP-код: 409
-~~~
+## task14 · Проверка суммы при загрузке
 
-После отказа в замене в каталоге 1.0.1-checked остался архив с исходной суммой.
+```bash
+F=myapp-1.0.1.tar.gz
+SUM=$(shasum -a 256 "$F" | cut -d' ' -f1)
+for S in "$SUM" 0000; do
+  curl -sn -T "$F" -H "X-Checksum-Sha256:$S" -w '%{http_code}' \
+    "$A/myapp-local/myapp/1.0.1-checked/$F"
+done
+```
 
-## Задание 15. Поиск версии 1.0.0 через AQL
+Верная сумма дала 201. Сумма 0000 дала 409. Старый файл сохранился, на новом пути получен 404.
 
-~~~bash
-q='items.find({"repo":"myapp-local","path":{"$match":"myapp/1.0.0*"}})'
-api -H "Content-Type: text/plain" -d "$q" "$url/api/search/aql"
-~~~
+Для независимой проверки отказа запрос с 0000 повторён для папки 1.0.1-rejected. Storage API подтвердил отсутствие файла.
 
-По имени нашлись три файла, по пути версии 1.0.0 — один.
+![Проверка суммы при загрузке](screenshots/repeat25/task14.png)
 
-~~~text
-myapp/1.0.0/myapp-1.0.0.tar.gz
-~~~
+[Журнал](logs/repeat25/task14.log)
+
+## task15 · Поиск через AQL
+
+```bash
+curl -fsSn -H 'Content-Type: text/plain' \
+  -d 'items.find({"repo":"myapp-local","path":{"$match":"myapp/1.0.0*"}})' \
+  "$A/api/search/aql"
+```
+
+Оба запроса вернули 200. По имени найдено три архива, по пути версии 1.0.0 — ровно один.
+
+Первый запрос использовал фильтр по имени myapp*. Третий файл — копия в 1.0.1-checked.
+
+![Поиск через AQL](screenshots/repeat25/task15.png)
+
+[Журнал](logs/repeat25/task15.log)
