@@ -24,21 +24,21 @@ async function main() {
       await exact(label).click();
       await p.waitForTimeout(950);
     };
-    async function login(password) {
+    async function login(password, page=p) {
       mark('login');
-      await p.goto(base);
-      const field = p.locator('input[type=password]:visible').first();
+      await page.goto(base);
+      const field = page.locator('input[type=password]:visible').first();
       mark('login form');
       await field.waitFor();
-      await p.locator('input:visible').first().fill('admin');
+      await page.locator('input:visible').first().fill('admin');
       await field.fill(password);
       mark('submit login');
-      await p.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
       await field.waitFor({state:'hidden'});
       // On first sign-in the wizard hides the administration menu.
       mark('authenticated landing page');
-      await p.waitForFunction(() => /Get Started|All Projects|Reset Admin Password/i.test(document.body.innerText));
-      await p.waitForTimeout(2500);
+      await page.waitForFunction(() => /Get Started|All Projects|Reset Admin Password/i.test(document.body.innerText));
+      await page.waitForTimeout(2500);
     }
     if (action === 'onboard') {
       await login(process.env.FIRST_LOGIN);
@@ -52,12 +52,21 @@ async function main() {
       await p.waitForTimeout(800);
       await go('Next');
       await fields.last().waitFor({state:'hidden'});
-      for (let i=0; i<3; i++) {
-        await p.waitForTimeout(1400);
-        await go('Skip');
+      // A password reset can end the session. Only skip visible optional panels.
+      mark('optional setup');
+      for (let i=0; i<5; i++) {
+        await p.waitForTimeout(1800);
+        const text = await p.locator('body').innerText();
+        if (/CONGRATULATIONS/i.test(text) && await exact('Finish').isVisible()) {
+          await go('Finish');
+          break;
+        }
+        if (!await exact(/^Skip$/i).isVisible()) break;
+        await go(/^Skip$/i);
       }
-      await go(/^(Finish|Done|Go to Platform|Continue)$/i);
-      await p.waitForTimeout(2000);
+      const fresh = await browser.newPage({viewport:{width:1500,height:960}});
+      await login(process.env.ART_PASSWORD, fresh);
+      mark('new password accepted');
       return;
     }
     await login(process.env.ART_PASSWORD);
