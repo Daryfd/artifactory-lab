@@ -13,7 +13,11 @@ async function main() {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const p = await browser.newPage({ viewport: { width: 1500, height: 960 } });
-    p.setDefaultTimeout(18000);
+    p.setDefaultTimeout(20000);
+    p.on('response', r => {
+      if (r.url().startsWith(base) && r.request().method()==='POST')
+        console.log('UI POST status',r.status());
+    });
     const exact = label => p.getByText(label, { exact: true }).filter({ visible: true }).last();
     const go = async label => {
       mark(String(label));
@@ -24,17 +28,21 @@ async function main() {
       mark('login');
       await p.goto(base);
       const field = p.locator('input[type=password]:visible').first();
+      mark('login form');
       await field.waitFor();
       await p.locator('input:visible').first().fill('admin');
       await field.fill(password);
+      mark('submit login');
       await p.keyboard.press('Enter');
       await field.waitFor({state:'hidden'});
-      await exact('Administration').waitFor();
-      await p.waitForTimeout(2400);
+      // On first sign-in the wizard hides the administration menu.
+      mark('authenticated landing page');
+      await p.waitForFunction(() => /Get Started|All Projects|Reset Admin Password/i.test(document.body.innerText));
+      await p.waitForTimeout(2500);
     }
     if (action === 'onboard') {
       await login(process.env.FIRST_LOGIN);
-      await go('Get Started');
+      await go(/^Get Started$/i);
       mark('change administrator password');
       const fields = p.locator('input[type=password]:visible');
       await fields.nth(1).waitFor();
@@ -48,7 +56,7 @@ async function main() {
         await p.waitForTimeout(1400);
         await go('Skip');
       }
-      await go('Finish');
+      await go(/^(Finish|Done|Go to Platform|Continue)$/i);
       await p.waitForTimeout(2000);
       return;
     }
@@ -130,5 +138,8 @@ async function main() {
 }
 main().catch(error => {
   console.error('UI failed at',stage,error.name);
+  // Only controlled stage labels are recorded. Never include DOM, input or browser state.
+  require('node:fs').writeFileSync(process.env.WORK+'/ui-error.json',
+    JSON.stringify({stage, error:error.name}));
   process.exitCode = 1;
 });

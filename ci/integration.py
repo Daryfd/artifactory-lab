@@ -86,6 +86,8 @@ def ui(action, name='', source=''):
         env['FIRST_LOGIN'] = re.search(r'^- Password: `([^`]+)`', text, re.M)[1]
     record(browser=action, resource=name)
     result = subprocess.run(['node','ci/ui.cjs',action,name,source], env=env, timeout=155)
+    if result.returncode != 0 and (WORK/'ui-error.json').exists():
+        record(ui_failure=json.loads((WORK/'ui-error.json').read_text()))
     check(result.returncode == 0, 'Playwright '+action)
 
 
