@@ -1,0 +1,134 @@
+// Standard OSS browser controls. Only stage names and numeric counts go to CI.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const base = 'http://localhost:18082/ui/';
+const [action, name, source] = process.argv.slice(2);
+let stage = 'launch';
+function mark(label) {
+  stage = label;
+  console.log('UI:', label);
+}
+async function main() {
+  assert.equal(process.env.LAB_HOST, 'github-hosted');
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1500, height: 960 } });
+    p.setDefaultTimeout(18000);
+    const exact = label => p.getByText(label, { exact: true }).filter({ visible: true }).last();
+    const go = async label => {
+      mark(String(label));
+      await exact(label).click();
+      await p.waitForTimeout(950);
+    };
+    async function login(password) {
+      mark('login');
+      await p.goto(base);
+      const field = p.locator('input[type=password]:visible').first();
+      await field.waitFor();
+      await p.locator('input:visible').first().fill('admin');
+      await field.fill(password);
+      await p.keyboard.press('Enter');
+      await field.waitFor({state:'hidden'});
+      await exact('Administration').waitFor();
+      await p.waitForTimeout(2400);
+    }
+    if (action === 'onboard') {
+      await login(process.env.FIRST_LOGIN);
+      await go('Get Started');
+      mark('change administrator password');
+      const fields = p.locator('input[type=password]:visible');
+      await fields.nth(1).waitFor();
+      if (await fields.count() === 3) await fields.first().fill(process.env.FIRST_LOGIN);
+      await fields.nth(-2).fill(process.env.ART_PASSWORD);
+      await fields.last().fill(process.env.ART_PASSWORD);
+      await p.waitForTimeout(800);
+      await go('Next');
+      await fields.last().waitFor({state:'hidden'});
+      for (let i=0; i<3; i++) {
+        await p.waitForTimeout(1400);
+        await go('Skip');
+      }
+      await go('Finish');
+      await p.waitForTimeout(2000);
+      return;
+    }
+    await login(process.env.ART_PASSWORD);
+    const reminder = p.getByText(/show me again/i).filter({visible:true}).first();
+    if (await reminder.isVisible()) {
+      await reminder.click();
+      await p.keyboard.press('Escape');
+    }
+    if (action === 'permissions') {
+      mark('user management');
+      await p.goto(base+'admin/management/users');
+      await go(/New User|Create a User|Create User/i);
+      const values = ['developer','dev@example.com',process.env.DEV_PASSWORD,process.env.DEV_PASSWORD];
+      for (const [i,value] of values.entries())
+        await p.locator('input:visible').nth(i+1).fill(value);
+      await go('Save');
+      await p.waitForTimeout(2500);
+      await p.goto(base+'admin/management/permissions');
+      await go(/New Permission|Create a Permission/i);
+      await p.getByPlaceholder('Enter a unique name').fill('grant-'+name);
+      await go('Add Repositories');
+      await go(name);
+      // The enabled right-arrow moves only the selected item, not the whole list.
+      await p.locator('button.el-button--icon:visible:not([disabled])').last().click();
+      await p.getByText(/1 Selected Repository/i).first().waitFor();
+      await go('OK');
+      await p.locator('button').filter({hasText:'Select the users'}).click();
+      await p.locator('button.el-button--icon:visible').first().click();
+      await go('developer');
+      await p.locator('button.el-button--icon:visible:not([disabled])').last().click();
+      await p.getByText(/1 Selected user/i).first().waitFor();
+      await go('OK');
+      await go('developer');
+      const label = text => p.locator('label').filter({hasText:text}).first();
+      for (const text of ['Read','Deploy/Cache']) {
+        if (!await label(text).locator('input').isChecked()) await label(text).click();
+        assert(await label(text).locator('input').isChecked());
+      }
+      assert(!await label('Delete/Overwrite').locator('input').isChecked());
+      await go('Create');
+      await p.getByText('grant-'+name,{exact:true}).first().waitFor();
+      return;
+    }
+    assert(['Local','Remote','Virtual'].includes(action));
+    mark('repositories');
+    await p.goto(base+'admin/repositories/local');
+    await go(/^Create a Repository/i);
+    await go(action);
+    await go(action==='Local'?'Generic':'Maven');
+    await p.waitForTimeout(1300);
+    const field = async label => (await p.evaluateHandle(label =>
+      Array.from(document.querySelectorAll('input')).find(x => {
+        let parent=x;
+        while (parent && parent.querySelectorAll('input').length<=1) {
+          if (parent.innerText?.split('\n').some(s=>s.trim()===label)) return true;
+          parent=parent.parentElement;
+        }
+        return false;
+      }),label)).asElement();
+    mark('repository key');
+    await (await field('Repository Key')).fill(name);
+    if (action==='Remote') {
+      const url=(await field('URL')) || p.locator('input:visible').nth(1);
+      assert(/^https?:/.test(await url.inputValue()));
+      await url.fill('https://repo.maven.apache.org/maven2');
+    }
+    if (action==='Virtual') {
+      await go(source);
+      await p.locator('button.el-button--icon:visible:not([disabled])').last().click();
+      await p.getByText(/1 Selected/i).first().waitFor();
+    }
+    await go('Create '+action+' Repository');
+    await exact(name).waitFor();
+    mark('repository listed');
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(error => {
+  console.error('UI failed at',stage,error.name);
+  process.exitCode = 1;
+});

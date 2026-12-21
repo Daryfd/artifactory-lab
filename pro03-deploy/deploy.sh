@@ -5,7 +5,7 @@ set -euo pipefail
 PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
 REPO="${ART_REPO:-myapp-local}"
 [[ $REPO =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1
-ART_URL="http://localhost:18081/artifactory"
+ART_URL="${ART_URL:-http://localhost:18081/artifactory}"
 
 versions=$(curl -fsS -u "admin:$PASSWORD" "$ART_URL/api/storage/$REPO/myapp/" \
   | jq -r '.children[] | select(.folder) | .uri[1:]' \

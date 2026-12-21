@@ -118,12 +118,15 @@ jobs:
             category: Auto
             expected: Execute three actual build steps from matching YAML
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: ${{ matrix.expected }}
         id: verify
         run: python3 ci/check.py ${{ matrix.category }} ${{ matrix.id }}
+      - name: Verify archived UI evidence [Evidence]
+        if: contains(fromJSON('["task03","task04","task08","task11","pro06"]'), matrix.id)
+        run: python3 ci/check.py UI ${{ matrix.id }}
       - name: Record condition and outcome
         if: always()
         run: |
@@ -134,57 +137,176 @@ jobs:
             echo 'Outcome — **${{ steps.verify.outcome }}**'
           } >> "$GITHUB_STEP_SUMMARY"
 
+
   live:
     name: JFrog OSS [Integration]
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Task 01 — Docker Compose [Integration] · Two running services and PostgreSQL ready
+      - name: Require disposable hosted runner
+        id: guard
         env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          HOST: ${{ runner.environment }}
+        run: |
+          test "$HOST" = github-hosted
+          echo "LAB_HOST=$HOST" >> "$GITHUB_ENV"
+          echo "LAB_DIR=$RUNNER_TEMP/ci${GITHUB_RUN_ID}x${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+      - name: Task 01 — Docker Compose [Integration] · PostgreSQL ready and both services running
+        id: task01
+        if: "!cancelled() && steps.guard.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task01
-      - name: Task 02 — Healthcheck [Integration] · Healthy router and services, UI HTTP 200
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 02 — Healthcheck [Integration] · All services healthy and UI 200
+        id: task02
+        if: "!cancelled() && steps.task01.outcome == 'success'"
+        timeout-minutes: 15
         run: bash ci/live.sh task02
-      - name: Task 03 — Authentication [Integration] · Authenticated PUT 201 with createdBy admin
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Install Playwright for hosted Chrome
+        id: browser
+        run: |
+          google-chrome --version
+          npm install --prefix "$LAB_DIR" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Task 03 — Authentication [Integration] · Change password in UI and verify authenticated PUT 201
+        id: task03
+        if: "!cancelled() && steps.browser.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task03
-      - name: Task 05 — Repository API [Integration] · Default local Generic repository returned by API
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 04 — Local repository [Integration] · Create Generic Local through UI and verify with API
+        id: task04
+        if: "!cancelled() && steps.task03.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh task04
+      - name: Task 05 — Repository API [Integration] · List both local repositories
+        id: task05
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task05
-      - name: Task 07 — Upload artifact [Integration] · Upload 201 with SHA-256
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 06 — Build application [Auto] · Build 1.0.0 and inspect both application files
+        id: task06
+        if: "!cancelled() && steps.task01.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh task06
+      - name: Task 07 — Upload artifact [Integration] · Run upload.sh and verify HTTP 201
+        id: task07
+        if: "!cancelled() && steps.task04.outcome == 'success' && steps.task06.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task07
-      - name: Task 09 — Download artifact [Integration] · Byte-identical downloaded archive
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 08 — Artifact metadata [Integration] · Compare API digests with local archive and PUT
+        id: task08
+        if: "!cancelled() && steps.task07.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh task08
+      - name: Task 09 — Download artifact [Integration] · Compare downloaded bytes
+        id: task09
+        if: "!cancelled() && steps.task07.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task09
-      - name: Task 10 — SHA-256 verification [Integration] · SHA-256 matches Storage API
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 10 — SHA-256 verification [Integration] · Detect tampered copy
+        id: task10
+        if: "!cancelled() && steps.task09.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task10
-      - name: Task 12 — File information [Integration] · Correct path and positive size
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 11 — Versioning [Integration] · Publish and retrieve both versions
+        id: task11
+        if: "!cancelled() && steps.task07.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh task11
+      - name: Task 12 — File information [Integration] · Verify file and folder metadata
+        id: task12
+        if: "!cancelled() && steps.task11.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task12
-      - name: Task 14 — Checksum validation [Integration] · PUT 201 and 409, missing rejected path 404
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 13 — JSON pipeline [Integration] · Compare info.sh with API SHA-256
+        id: task13
+        if: "!cancelled() && steps.task07.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh task13
+      - name: Task 14 — Checksum validation [Integration] · Validate 201, 409 and rejected path 404
+        id: task14
+        if: "!cancelled() && steps.task11.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task14
-      - name: Task 15 — AQL search [Integration] · Exactly one AQL match
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      - name: Task 15 — AQL search [Integration] · Check AQL totals and exact match
+        id: task15
+        if: "!cancelled() && steps.task14.outcome == 'success'"
+        timeout-minutes: 6
         run: bash ci/live.sh task15
-      - name: Container status
-        if: always()
-        run: docker ps -a --format '{{.Names}} {{.Status}}'
+      - name: Pro 01 — Retention [Integration] · Preview five, retain two, repeat cleanup.sh
+        id: pro01
+        if: "!cancelled() && steps.task03.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro01
+      - name: Pro 02 — Publish [Integration] · Publish and test three rejection paths
+        id: pro02
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro02
+      - name: Pro 03 — Deploy [Integration] · Deploy two versions and inspect files
+        id: pro03
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro03
+      - name: Pro 04 — Permissions [Integration] · Create UI grant, confirm 201 and 403, verify admin cleanup
+        id: pro04
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro04
+      - name: Pro 05 — Secrets [Integration] · Verify environment and isolated netrc
+        id: pro05
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro05
+      - name: Pro 06 — Remote repository [Integration] · Time two downloads and validate cache SHA-256
+        id: pro06
+        if: "!cancelled() && steps.task03.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro06
+      - name: Pro 07 — Virtual repository [Integration] · Resolve JUnit through virtual and verify pinned digest
+        id: pro07
+        if: "!cancelled() && steps.pro06.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro07
+      - name: Pro 08 — Promotion [Integration] · Transfer once and compare dev and prod
+        id: pro08
+        if: "!cancelled() && steps.task03.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro08
+      - name: Pro 09 — CI/CD pipeline [Integration] · Verify 1.3.0 and reject 9.9.9
+        id: pro09
+        if: "!cancelled() && steps.task04.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro09
+      - name: Pro 10 — GitHub Actions [Integration] · Execute publish.yml build and publication against temporary JFrog
+        id: pro10
+        if: "!cancelled() && steps.task03.outcome == 'success'"
+        timeout-minutes: 6
+        run: bash ci/live.sh pro10
+
+      - name: Collect safe container diagnostics
+        if: always() && steps.guard.outcome == 'success'
+        run: |
+          mkdir -p "$LAB_DIR/results"
+          docker ps -a --filter "label=com.docker.compose.project=ci${GITHUB_RUN_ID}x${GITHUB_RUN_ATTEMPT}" \
+            --format '{{.Names}} {{.Status}}' | tee "$LAB_DIR/results/containers.txt"
+          if test -s "$LAB_DIR/health"; then
+            jq '{router:.router.state, services:[.services[]?.state]}' "$LAB_DIR/health" > "$LAB_DIR/results/health.json"
+          fi
+      - name: Remove disposable containers, volumes and credentials
+        if: always() && steps.guard.outcome == 'success'
+        run: bash ci/live.sh teardown
+      - name: Upload sanitized integration observations
+        if: always() && steps.guard.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-${{ github.run_attempt }}
+          path: |
+            ${{ env.LAB_DIR }}/results/*.json
+            ${{ env.LAB_DIR }}/results/containers.txt
+          if-no-files-found: error
+          retention-days: 30
 
   summary:
     name: Test Summary
@@ -193,20 +315,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
     steps:
-      - name: Collect job and integration step conclusions
-        uses: actions/github-script@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Evaluate required checks and publish table
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const options = {...context.repo, run_id: context.runId, per_page: 100}
-            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, options)
-            const matrix = jobs.filter(j => /\[(Auto|Evidence)\]$/.test(j.name))
-            const live = jobs.find(j => j.name === 'JFrog OSS [Integration]')
-            const steps = (live?.steps ?? []).filter(s => s.name.includes('[Integration]'))
-            const row = (name, result) => [name, result === 'skipped' ? 'SKIPPED — prerequisite unavailable' : (result || 'BLOCKED')]
-            const rows = [...matrix.sort((a,b) => a.name.localeCompare(b.name)), ...steps].map(j => row(j.name,j.conclusion))
-            await core.summary.addHeading('Test Summary')
-              .addRaw('Auto — runner без JFrog. Evidence — анализ записей repeat25. Integration — один временный JFrog OSS на runner.').addEOL()
-              .addTable([[{data:'Проверка и категория',header:true},{data:'Результат',header:true}], ...rows]).write()
-            if (matrix.length !== 25 || steps.length !== 10 || rows.some(r => r[1] !== 'success') || live?.conclusion !== 'success')
-              core.setFailed('Missing, skipped or failed checks. Inspect job logs and prerequisite steps.')
+            await require('./ci/summary.cjs')({github,context,core})
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ github.run_attempt }}
+          path: |
+            test-results.json
+            test-summary.md
+          if-no-files-found: error
+          retention-days: 30

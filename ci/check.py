@@ -158,9 +158,30 @@ def automatic(key, tmp):
         raise ValueError(key)
 
 
+def ui_evidence(key):
+    # Integrity of the reviewed screenshot plus independent transcript checks.
+    expected = {
+        'task03': 'd50cd200bf970512710c6f4da0ffd42ce02179aa965b1a41b23a678d5ad061d3',
+        'task04': '261d0cdc658fb298b344ef3b1eb994d9e8ff1b7ce642b85abf1408851b7df608',
+        'task08': '51236a2a4f0abf0811a8631fda91823fc40493675ec7d475841cb00a09b78f28',
+        'task11': '29e89f9899dd0a083e79c616cb7d4db19d8a0384773b29eb6b75b287bb6f1c64',
+        'pro06': '673317080b385dcd05c1dd3194342b179e31dac43c373dacee6e722af6e5ba10',
+    }
+    shot = next(Path('reports').glob('HW*/screenshots/repeat25/'+key+'.png'))
+    require(hashlib.sha256(shot.read_bytes()).hexdigest() == expected[key], 'reviewed screenshot unchanged')
+    if key == 'task11':
+        text = log(key)
+        require('HTTP 201' in text and '\n1.0.0\n1.0.1\n' in text and
+                metadata(key)['checksums']['sha256'] in text.split('SHA-256:')[-1], 'two versions and UI checksum')
+    else:
+        evidence(key)
+
+
 if __name__ == '__main__':
     category, key = sys.argv[1:]
-    if category == 'Evidence':
+    if category == 'UI':
+        ui_evidence(key)
+    elif category == 'Evidence':
         evidence(key)
     elif category == 'Auto':
         with tempfile.TemporaryDirectory() as tmp:
