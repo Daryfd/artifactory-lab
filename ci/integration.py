@@ -48,6 +48,12 @@ def check(condition, label):
         raise AssertionError(label)
 
 
+class UnexpectedStatus(AssertionError):
+    def __init__(self, method, path, status, expected):
+        self.status = status
+        super().__init__(f'{method} {path}: HTTP {status}, expected {expected}')
+
+
 def request(path, method='GET', data=None, expected=200, user='admin', content='application/octet-stream'):
     auth = user+':'+(DEV if user == 'developer' else ADMIN)
     headers = {'Authorization':'Basic '+base64.b64encode(auth.encode()).decode(), 'Content-Type':content}
@@ -60,7 +66,7 @@ def request(path, method='GET', data=None, expected=200, user='admin', content='
         record(method=method, path=path, http=response.status, expected=expected,
                bytes=len(body), elapsed_ms=round(1000*(time.monotonic()-started), 2))
         if response.status != expected:
-            raise AssertionError(f'{method} {path}: HTTP {response.status}, expected {expected}')
+            raise UnexpectedStatus(method, path, response.status, expected)
         return body
     finally:
         conn.close()
@@ -286,7 +292,19 @@ def pro04():
     ui('permissions', MAIN)
     target = MAIN+'/developer-test/test.txt'
     data = b'test\n'
-    request(target,'PUT',data,201,'developer')
+    # Permission changes propagate from Access to Artifactory asynchronously.
+    # Retry only a denied first write, never repeat a successful upload.
+    deadline = time.monotonic() + 45
+    while True:
+        try:
+            uploaded = json.loads(request(target,'PUT',data,201,'developer'))
+            break
+        except UnexpectedStatus as error:
+            if error.status != 403 or time.monotonic() >= deadline:
+                raise
+            record(waiting_for='developer deploy permission')
+            time.sleep(5)
+    check(uploaded['createdBy']=='developer', 'uploaded by developer')
     request(target,'DELETE',expected=403,user='developer')
     same(request(target,user='developer'),data)
     request(target,'DELETE',expected=204)
@@ -362,7 +380,9 @@ def pro10():
         '.github/workflows/publish.yml']))
     for step in steps[1:4]:
         script(['bash','-euo','pipefail','-c',step['run']],runner,env)
-    publish_step=next(s for s in steps if s['name']=='Опубликовать в Artifactory')
+    matches = [step for step in steps if step.get('name') == 'Опубликовать в Artifactory']
+    check(len(matches)==1 and 'run' in matches[0], 'one publication command in publish.yml')
+    publish_step = matches[0]
     result=script(['bash','-euo','pipefail','-c',publish_step['run']],runner,
                   dict(env,ART_URL=BASE,ART_USER='admin',ART_PASSWORD=ADMIN))
     check('Опубликовано, HTTP 201' in result,'publish.yml actual PUT 201')
