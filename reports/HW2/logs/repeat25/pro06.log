@@ -1,0 +1,126 @@
+GET maven-central/junit/junit/4.13.2/junit-4.13.2.jar attempt 1
+HTTP 200 time 1.066152s bytes 384581
+junit1.jar: Zip archive data, at least v1.0 to extract, compression method=store
+GET maven-central/junit/junit/4.13.2/junit-4.13.2.jar attempt 2
+HTTP 200 time 0.005321s bytes 384581
+junit2.jar: Zip archive data, at least v1.0 to extract, compression method=store
+
+cache HTTP 200
+{
+  "sha1": "8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12",
+  "md5": "d98a9a02a99a9acd22d7653cbcc1f31f",
+  "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3"
+}
+8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3  junit1.jar
+8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3  junit2.jar
+pro06 complete
+
+POST /ui/api/v1 401
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+se 7.161.26 rev 86126900 undefined
+© Copyright 2026 JFrog Ltd
+All Projects
+Artifactory
+Artifacts
+Set Me Up
+Happily serving 0 artifacts
+Filter By
+My Favorites
+Clear
+Sort By
+Tree View:
+artifactory-build-info
+example-repo-local
+myapp-local
+maven-central
+maven-central-cache
+junit
+junit
+4.13.2
+junit-4.13.2.jar
+Trash Can
+junit-4.13.2.jar
+Download
+GeneralEffective PermissionsPropertiesEvidenceFollowersXray
+
+Info
+
+Name:
+junit-4.13.2.jar
+
+Repository Path:
+maven-central-cache/junit/junit/4.13.2/junit-4.13.2.jar
+
+File URL:
+http://localhost:18082/artifactory/maven-central-cache/junit/junit/4.13.2/junit-4.13.2.jar
+
+Module ID:
+junit:junit:4.13.2
+
+Deployed By:
+admin
+
+Size:
+375.57 KB
+
+Created:
+21-12-26 18:12:49 +0300
+
+Last Modified:
+13-02-21 19:31:52 +0300
+
+Downloads:
+2
+
+Last Downloaded By:
+admin
+
+Last Downloaded:
+21-12-26 18:12:49 +0300
+
+Remote Downloads:
+
+
+Dependency Declaration
+
+Build Tool:
+Maven
+Ivy
+Gradle
+Sbt
+1
+<dependency>
+2
+    <groupId>junit</groupId>
+3
+    <artifactId>junit</artifactId>
+4
+    <version>4.13.2</version>
+5
+</dependency>
+
+Checksums
+
+SHA-256:
+8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3 (Uploaded: Identical)
+
+SHA-1:
+8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12 (Uploaded: Identical)
+
+MD5:
+d98a9a02a99a9acd22d7653cbcc1f31f (Uploaded: Identical)

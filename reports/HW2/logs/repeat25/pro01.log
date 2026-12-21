@@ -1,0 +1,21 @@
+Опубликовано: myapp-local/retention-repeat25/1.0.0/myapp-1.0.0.tar.gz
+Опубликовано: myapp-local/retention-repeat25/1.0.1/myapp-1.0.1.tar.gz
+Опубликовано: myapp-local/retention-repeat25/1.0.2/myapp-1.0.2.tar.gz
+Опубликовано: myapp-local/retention-repeat25/1.0.3/myapp-1.0.3.tar.gz
+Опубликовано: myapp-local/retention-repeat25/1.0.4/myapp-1.0.4.tar.gz
+Найдено версий: 5, оставляем последние 2
+К удалению: 1.0.0
+К удалению: 1.0.1
+К удалению: 1.0.2
+Найдено версий: 5, оставляем последние 2
+DELETE HTTP 204
+Удалено: 1.0.0
+DELETE HTTP 204
+Удалено: 1.0.1
+DELETE HTTP 204
+Удалено: 1.0.2
+[
+  "/1.0.3",
+  "/1.0.4"
+]
+pro01 complete

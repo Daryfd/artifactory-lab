@@ -1,0 +1,13 @@
+good X-Checksum-Sha256: 1da5e71c7a7ca36ebb951881b4cd6b7f041ca04e2d79fba2185d20ffa26b60b6
+PUT HTTP 201
+{"sha1":"064561572ba021192e5843e04599f9cde94e81cf","md5":"a5fea4b6ba9a448ccf5902e76127e21f","sha256":"1da5e71c7a7ca36ebb951881b4cd6b7f041ca04e2d79fba2185d20ffa26b60b6"}
+storage HTTP 200
+bad X-Checksum-Sha256: 0000
+PUT HTTP 409
+[{"status":409,"message":"Checksum policy 'LocalRepoChecksumPolicy: CLIENT' rejected the artifact 'myapp-local:myapp/1.0.1-checked/myapp-1.0.1.tar.gz'. Checksums info: ChecksumsInfo{checksums={SHA-1=ChecksumInfo{type=SHA-1, original='null', actual='064561572ba021192e5843e04599f9cde94e81cf'}, MD5=ChecksumInfo{type=MD5, original='null', actual='a5fea4b6ba9a448ccf5902e76127e21f'}, SHA-256=ChecksumInfo{type=SHA-256, original='0000', actual='1da5e71c7a7ca36ebb951881b4cd6b7f041ca04e2d79fba2185d20ffa26b60b6'}}}"}]
+storage HTTP 200
+fresh X-Checksum-Sha256: 0000
+PUT HTTP 409
+[{"status":409,"message":"Checksum policy 'LocalRepoChecksumPolicy: CLIENT' rejected the artifact 'myapp-local:myapp/1.0.1-rejected/myapp-1.0.1.tar.gz'. Checksums info: ChecksumsInfo{checksums={SHA-1=ChecksumInfo{type=SHA-1, original='null', actual='064561572ba021192e5843e04599f9cde94e81cf'}, MD5=ChecksumInfo{type=MD5, original='null', actual='a5fea4b6ba9a448ccf5902e76127e21f'}, SHA-256=ChecksumInfo{type=SHA-256, original='0000', actual='1da5e71c7a7ca36ebb951881b4cd6b7f041ca04e2d79fba2185d20ffa26b60b6'}}}"}]
+storage HTTP 404
+task14 complete

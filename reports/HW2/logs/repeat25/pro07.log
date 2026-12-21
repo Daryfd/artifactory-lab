@@ -1,0 +1,6 @@
+GET myapp-all/junit/junit/4.13.2/junit-4.13.2.jar
+HTTP 200
+virtual.jar: Zip archive data, at least v1.0 to extract, compression method=store
+8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3  virtual.jar
+8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3  junit1.jar
+pro07 complete

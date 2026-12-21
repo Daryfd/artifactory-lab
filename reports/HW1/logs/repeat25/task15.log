@@ -1,0 +1,11 @@
+items.find({"repo":"myapp-local","name":{"$match":"myapp*"}})
+HTTP 200
+["myapp/1.0.0","myapp-1.0.0.tar.gz"]
+["myapp/1.0.1","myapp-1.0.1.tar.gz"]
+["myapp/1.0.1-checked","myapp-1.0.1.tar.gz"]
+{"start_pos":0,"end_pos":3,"total":3}
+items.find({"repo":"myapp-local","path":{"$match":"myapp/1.0.0*"}})
+HTTP 200
+["myapp/1.0.0","myapp-1.0.0.tar.gz"]
+{"start_pos":0,"end_pos":1,"total":1}
+task15 complete

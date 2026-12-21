@@ -1,0 +1,21 @@
+GitHub Actions — Daryfd/artifactory-lab
+JFrog Artifactory — 25 этапов лабораторной	active	462202463
+publish	active	461680737
+publish.yml matches main
+lab.yml matches main
+pro10-ci/publish.yml matches .github/workflows/publish.yml
+        run: tar -czf "myapp-$GITHUB_RUN_NUMBER.tar.gz" -C myapp .
+            -u "$ART_USER:$ART_PASSWORD" -T "$file" \
+          if [ "$CODE" != "201" ]; then
+https://github.com/Daryfd/artifactory-lab/actions/runs/50757149181
+attempt 2 — success
+Set up job	success
+Run actions/checkout@v4	success
+Подготовить приложение	success
+Упаковать артефакт	success
+Проверить архив	success
+Отметить отсутствие стенда	success
+Опубликовать в Artifactory	skipped
+Post Run actions/checkout@v4	success
+Complete job	success
+pro10 complete

@@ -1,0 +1,26 @@
+PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
+PUT HTTP 201
+Опубликовано: myapp-local/myapp/1.2.0/myapp-1.2.0.tar.gz
+SHA-256 совпадает: 871e7351ec4a4da03a97f1b198e79111200ca14705da7867bd17a11286adde4b
+curl -n http://localhost:18081/artifactory/api/repositories
+[ {
+  "key" : "example-repo-local",
+  "description" : "Example artifactory repository",
+  "type" : "LOCAL",
+  "url" : "http://localhost:18081/artifactory/example-repo-local",
+  "packageType" : "Generic"
+}, {
+  "key" : "myapp-local",
+  "description" : "",
+  "type" : "LOCAL",
+  "url" : "http://localhost:18081/artifactory/myapp-local",
+  "packageType" : "Generic"
+} ]
+HTTP 200
+pro05 complete
+
+Дополнительная проверка без сети
+env -u ART_PASSWORD bash pro02-publish/publish.sh 1.2.0
+pro02-publish/publish.sh: line 7: ART_PASSWORD: Задайте переменную ART_PASSWORD
+exit 1
+pro05 negative complete

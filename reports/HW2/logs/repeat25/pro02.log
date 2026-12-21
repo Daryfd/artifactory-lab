@@ -1,0 +1,5 @@
+./publish.sh 1.1.0
+PUT HTTP 201
+Опубликовано: myapp-local/myapp/1.1.0/myapp-1.1.0.tar.gz
+SHA-256 совпадает: 61095aab2a0af2880b6f824a8120a357e85938b202b1f0699aa52aff8ff425e0
+pro02 complete

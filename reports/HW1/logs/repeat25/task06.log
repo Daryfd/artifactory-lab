@@ -1,0 +1,13 @@
++ mkdir myapp
++ echo 'print('\''hello from myapp'\'')'
++ echo 1.0.0
++ tar -czf myapp-1.0.0.tar.gz -C myapp .
++ ls -l myapp-1.0.0.tar.gz
++ awk '{print $5,$NF}'
+210 myapp-1.0.0.tar.gz
++ tar -tzf myapp-1.0.0.tar.gz
+./
+./VERSION
+./main.py
++ echo 'task06 complete'
+task06 complete

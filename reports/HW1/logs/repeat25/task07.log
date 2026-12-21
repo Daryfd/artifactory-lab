@@ -1,0 +1,21 @@
+PUT myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
+{
+  "repo" : "myapp-local",
+  "path" : "/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "created" : "2026-12-21T14:43:49.034Z",
+  "createdBy" : "admin",
+  "downloadUri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "210",
+  "checksums" : {
+    "sha1" : "6d9edf8e8b5e32fb9b4154cdbbb47d5090df3ad4",
+    "md5" : "8bdb132cd754f1dfc335fb315391efbc",
+    "sha256" : "34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32"
+  },
+  "originalChecksums" : {
+    "sha256" : "34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32"
+  },
+  "uri" : "http://localhost:18081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
+}
+HTTP 201
+task07 complete

@@ -1,0 +1,16 @@
+POST /ui/api/v1 401
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+CONGRATULATIONS!
+You have successfully completed the onboarding process.
+POST /ui/api/v1 200
+7.161.26 rev 86126900
+Welcome To JFrog Platform
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+7.161.26 rev 86126900
+page /ui/packages

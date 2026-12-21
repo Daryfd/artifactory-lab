@@ -1,0 +1,8 @@
+GET myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
+HTTP 200
+ls -la (owner and group omitted)
+-rw-r--r-- 1   210 21 дек. 17:45 myapp-1.0.0.tar.gz
+./
+./VERSION
+./main.py
+task09 complete

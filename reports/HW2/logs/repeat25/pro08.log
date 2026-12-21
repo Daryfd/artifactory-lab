@@ -1,0 +1,9 @@
+dev PUT HTTP 201
+dev GET HTTP 200
+prod PUT HTTP 201
+myapp-dev-local ac484cc60738ed65467ffa5723e946e40b1ccbfcd1d5bfeb7af63dbc94ea2ccb
+myapp-prod-local ac484cc60738ed65467ffa5723e946e40b1ccbfcd1d5bfeb7af63dbc94ea2ccb
+prod GET HTTP 200
+ac484cc60738ed65467ffa5723e946e40b1ccbfcd1d5bfeb7af63dbc94ea2ccb  promo.tar.gz
+ac484cc60738ed65467ffa5723e946e40b1ccbfcd1d5bfeb7af63dbc94ea2ccb  prod.tar.gz
+pro08 complete

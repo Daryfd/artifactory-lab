@@ -1,0 +1,4 @@
+curl -fsS -n http://localhost:18081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz | grep "sha256" | sed -n '1p' | cut -d'"' -f4
+34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32
+34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32
+task13 complete

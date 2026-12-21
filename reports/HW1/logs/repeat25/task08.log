@@ -1,0 +1,97 @@
+POST /ui/api/v1 401
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+POST /ui/api/v1 200
+Skip to main content
+Platform
+Administration
+Use Up and Down arrow keys to navigate recent searches, Enter to select, Esc to dismiss
+A
+All Projects
+Artifactory
+Packages
+Builds
+Artifacts
+Xray
+Distribution
+AI/ML
+Pipelines
+Integrations
+JFrog Platform
+Open source license 7.161.26 rev 86126900 undefined
+© Copyright 2026 JFrog Ltd
+All Projects
+Artifactory
+Artifacts
+Set Me Up
+Happily serving 0 artifacts
+Filter By
+My Favorites
+Clear
+Sort By
+Tree View:
+artifactory-build-info
+example-repo-local
+myapp-local
+myapp
+1.0.0
+myapp-1.0.0.tar.gz
+Trash Can
+myapp-1.0.0.tar.gz
+Download
+GeneralEffective PermissionsPropertiesEvidenceFollowersXray
+
+Info
+
+Name:
+myapp-1.0.0.tar.gz
+
+Repository Path:
+myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
+
+File URL:
+http://localhost:18082/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
+
+Module ID:
+N/A
+
+Deployed By:
+admin
+
+Size:
+210 bytes
+
+Created:
+21-12-26 17:43:49 +0300
+
+Last Modified:
+21-12-26 17:43:49 +0300
+
+Downloads:
+
+
+Remote Downloads:
+
+
+Checksums
+
+SHA-256:
+34ddf53ca33899f34a8f93c3dd24187269e273ae75b5cb70204ab169c70d6e32 (Uploaded: Identical)
+
+SHA-1:
+6d9edf8e8b5e32fb9b4154cdbbb47d5090df3ad4 (Uploaded: None)
+
+MD5:
+8bdb132cd754f1dfc335fb315391efbc (Uploaded: None)
